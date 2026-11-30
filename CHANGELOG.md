@@ -48,7 +48,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 - Persistent memory (SQLite — messages, reports, notes)
 - System tools (safe file reading, whitelisted commands)
 - Interactive CLI with rich terminal formatting
-- GitHub documentation (README, ROADMAP, CONTRIBUTING, SECURITY)
+- GitHub documentation (README, CONTRIBUTING, SECURITY)
 - CI/CD pipeline with GitHub Actions
 - One-shot mode (--analyze-log, --review-code flags)
 

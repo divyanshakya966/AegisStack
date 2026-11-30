@@ -416,9 +416,9 @@ automatically when those packages are not installed.
 
 ---
 
-## Roadmap
+## Development Status
 
-See [ROADMAP.md](ROADMAP.md) for the full development roadmap.
+All planned capabilities are implemented and covered by the test suite:
 
 - [x] Phase 1: Core agent + LLM integration
 - [x] Phase 2: Tool system (security + dev + system)
@@ -426,6 +426,15 @@ See [ROADMAP.md](ROADMAP.md) for the full development roadmap.
 - [x] Phase 4: Software development intelligence
 - [x] Phase 5: Memory + persistence
 - [x] Phase 6: Web dashboard, reports, monitoring, alerts, voice
+
+### Future Ideas
+
+- Docker containerization
+- Multi-agent coordination
+- Integration with threat intelligence feeds (Shodan, VirusTotal)
+- Git repository security scanning
+- Kubernetes/cloud security checks
+- Real-time log tailing with streaming analysis
 
 ---
 

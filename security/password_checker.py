@@ -6,7 +6,6 @@ import re
 import math
 
 
-# Common weak passwords
 COMMON_PASSWORDS = {
     "password", "123456", "password1", "12345678", "qwerty",
     "abc123", "111111", "123456789", "iloveyou", "admin",
@@ -26,7 +25,6 @@ class PasswordChecker:
         issues = []
         strengths = []
 
-        # Length check
         length = len(password)
         if length < 8:
             issues.append(f"Too short ({length} chars). Minimum 8 required.")
@@ -38,7 +36,6 @@ class PasswordChecker:
             if length >= 16:
                 score += 1
 
-        # Character class checks
         has_lower = bool(re.search(r"[a-z]", password))
         has_upper = bool(re.search(r"[A-Z]", password))
         has_digit = bool(re.search(r"\d", password))
@@ -68,30 +65,29 @@ class PasswordChecker:
         else:
             issues.append("Missing special characters (!@#$...)")
 
-        # Common password check
         if password.lower() in COMMON_PASSWORDS:
             score = 0
             issues.append("⚠ This is a commonly known password!")
 
-        # Repeated characters
         if re.search(r"(.)\1{3,}", password):
             score -= 1
             issues.append("Contains 4+ repeated characters")
 
-        # Sequential patterns
         if re.search(r"(012|123|234|345|456|567|678|789|890|abc|bcd|cde|def)", password.lower()):
             score -= 1
             issues.append("Contains sequential pattern (e.g. 123, abc)")
 
-        # Entropy estimate
         charset = 0
-        if has_lower: charset += 26
-        if has_upper: charset += 26
-        if has_digit: charset += 10
-        if has_special: charset += 32
+        if has_lower:
+            charset += 26
+        if has_upper:
+            charset += 26
+        if has_digit:
+            charset += 10
+        if has_special:
+            charset += 32
         entropy = length * math.log2(max(charset, 1))
 
-        # Rating
         score = max(0, score)
         if score <= 2:
             rating = "❌ VERY WEAK"
@@ -111,7 +107,7 @@ class PasswordChecker:
 
         lines = [
             "=" * 50,
-            "🔐 PASSWORD STRENGTH REPORT",
+            "PASSWORD STRENGTH REPORT",
             "=" * 50,
             f"Rating   : {rating}",
             f"Score    : {score}/10",
@@ -132,8 +128,8 @@ class PasswordChecker:
                 lines.append(f"   • {i}")
             lines.append("")
 
-        lines.append(f"💡 Tip: {color_tip}")
-        lines.append("\n🔒 Security Note: This check runs locally. Never enter")
+        lines.append(f"Tip: {color_tip}")
+        lines.append("\nSecurity Note: This check runs locally. Never enter")
         lines.append("   real passwords into untrusted tools.")
         lines.append("=" * 50)
         return "\n".join(lines)

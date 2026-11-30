@@ -2,15 +2,19 @@
 CLI Interface - Interactive command-line interface for the Hybrid AI Agent.
 """
 
+
 import os
-import sys
-import readline  # enables arrow keys and history
+
+
+try:
+    import readline  # noqa: F401
+except ImportError:  # pragma: no cover
+    readline = None
+
 
 try:
     from rich.console import Console
     from rich.panel import Panel
-    from rich.text import Text
-    from rich.table import Table
     HAS_RICH = True
 except ImportError:
     HAS_RICH = False
@@ -24,8 +28,9 @@ BANNER = r"""
  |_| |_|\__, |_.__/|_|  |_|\__,_|  /_/   \_\___|  /_/  \_\__, |\__,_|
          |___/                                              |___/
 
-  🛡  Cybersecurity + 💻 Dev + ⚙ Automation — Local & Private
+  Cybersecurity + Dev + Automation — Local & Private
 """
+
 
 HELP_TEXT = """
 ╔══════════════════════════════════════════════════════╗
@@ -37,23 +42,39 @@ HELP_TEXT = """
 ║   clear        Clear the screen                      ║
 ║   reset        Reset conversation context            ║
 ║   memory       Show memory statistics                ║
+║   reports      List stored reports                   ║
 ║   exit / quit  Exit the agent                        ║
 ╠══════════════════════════════════════════════════════╣
 ║ Security Commands                                    ║
 ║   analyze <file>      Analyze a log file             ║
 ║   nmap <file|paste>   Parse nmap scan output         ║
+║   pcap <file|paste>   Analyze a tshark text export   ║
 ║   vuln <name/cve>     Explain a vulnerability        ║
+║   cve <CVE-ID> [--live]  Explain a CVE (live lookup) ║
 ║   passcheck <pass>    Check password strength        ║
+║   monitor <file>      Watch a log file for threats   ║
 ╠══════════════════════════════════════════════════════╣
 ║ Development Commands                                 ║
 ║   review <file>       Review code for issues         ║
+║   refactor <file>     Suggest refactoring steps      ║
 ║   generate <lang>     Generate code template         ║
 ║   tests <file>        Generate unit tests            ║
 ║   scaffold <name>     Create project structure       ║
+║   deps [dir]          Audit dependencies             ║
+║   sast <dir>          Run Bandit/Semgrep analysis    ║
+╠══════════════════════════════════════════════════════╣
+║ Knowledge & Reports                                  ║
+║   index [dir]         Index a project for search     ║
+║   ask <question>      Ask the indexed project        ║
+║   remember <text>     Store a note in vector memory  ║
+║   recall <query>      Search vector memory           ║
+║   export <file>       Export a report md/html/pdf    ║
 ╠══════════════════════════════════════════════════════╣
 ║ System Commands                                      ║
 ║   read <file>         Read a file                    ║
 ║   run <command>       Run whitelisted command        ║
+║   serve               Start the web dashboard        ║
+║   voice               Voice interface status          ║
 ╚══════════════════════════════════════════════════════╝
 
 Or just chat naturally — the AI will route your request!
@@ -65,6 +86,9 @@ class CLI:
         self.brain = brain
         self.console = Console() if HAS_RICH else None
         self.running = False
+
+        if getattr(self.brain, "confirm_callback", None) is None:
+            self.brain.confirm_callback = self._confirm_action
 
     def _print(self, text: str, style: str = ""):
         if HAS_RICH and self.console and style:
@@ -85,6 +109,20 @@ class CLI:
             print(BANNER)
             print(f"  Model: {self.brain.model} | Memory: {'ON' if self.brain.memory else 'OFF'}\n")
 
+    def _confirm_action(self, command: str) -> bool:
+        """Ask the user to approve a sensitive action."""
+        self._print(f"\n⚠️  Sensitive command requires approval:\n   {command}", "bold yellow")
+        try:
+            answer = input("Proceed? [y/N] ").strip().lower()
+        except (EOFError, KeyboardInterrupt):
+            return False
+        return answer in ("y", "yes")
+
+    def _read_file(self, path: str) -> str:
+        """Read a file for analysis."""
+        with open(path, "r", errors="replace") as f:
+            return f.read()
+
     def _handle_builtin(self, user_input: str) -> bool:
         """Handle built-in commands. Returns True if handled."""
         parts = user_input.strip().split(None, 1)
@@ -92,7 +130,7 @@ class CLI:
         arg = parts[1] if len(parts) > 1 else ""
 
         if cmd in ("exit", "quit", "q"):
-            self._print("\n👋 Goodbye!", "bold green")
+            self._print("\nGoodbye!", "bold green")
             self.running = False
             return True
 
@@ -117,12 +155,23 @@ class CLI:
         if cmd == "memory":
             if self.brain.memory:
                 stats = self.brain.memory.stats()
-                print(f"📊 Memory Stats:\n  Messages: {stats['messages']}\n  Reports: {stats['reports']}\n  Notes: {stats['notes']}\n  DB: {stats['db_path']}")
+                print(
+                    f"Memory Stats:\n"
+                    f"  Messages: {stats['messages']}\n"
+                    f"  Reports: {stats['reports']}\n"
+                    f"  Notes: {stats['notes']}\n"
+                    f"  Actions: {stats['actions']}\n"
+                    f"  Summaries: {stats['summaries']}\n"
+                    f"  DB: {stats['db_path']}"
+                )
             else:
                 self._print("⚠ Memory is disabled.", "yellow")
             return True
 
-        # Direct security shortcuts
+        if cmd == "reports":
+            self._show_reports()
+            return True
+
         if cmd == "analyze" and arg:
             print(self.brain.run_tool("log_analyzer", file_path=arg))
             return True
@@ -131,15 +180,29 @@ class CLI:
             print(self.brain.run_tool("vulnerability_explainer", cve_or_name=arg))
             return True
 
+        if cmd == "cve" and arg:
+            pieces = arg.split()
+            cve = pieces[0]
+            live = any(flag in ("--live", "-l") for flag in pieces[1:])
+            print(self.brain.run_tool("vulnerability_explainer", cve_or_name=cve, live=live))
+            return True
+
         if cmd == "passcheck" and arg:
             print(self.brain.run_tool("password_checker", password=arg))
             return True
 
         if cmd == "review" and arg:
             try:
-                with open(arg, "r") as f:
-                    code = f.read()
+                code = self._read_file(arg)
                 print(self.brain.run_tool("code_reviewer", code=code, filename=arg))
+            except FileNotFoundError:
+                self._print(f"❌ File not found: {arg}", "red")
+            return True
+
+        if cmd == "refactor" and arg:
+            try:
+                code = self._read_file(arg)
+                print(self.brain.run_tool("refactor_advisor", code=code, filename=arg))
             except FileNotFoundError:
                 self._print(f"❌ File not found: {arg}", "red")
             return True
@@ -149,7 +212,15 @@ class CLI:
             return True
 
         if cmd == "run" and arg:
-            print(self.brain.run_tool("command_runner", command=arg))
+            command = arg
+            confirmed = False
+            system_tools = self.brain.tools.tools.get("system")
+            if system_tools and system_tools.requires_confirmation(command):
+                confirmed = self._confirm_action(command)
+                if not confirmed:
+                    self._print("❌ Command cancelled.", "red")
+                    return True
+            print(self.brain.run_tool("command_runner", command=command, confirmed=confirmed))
             return True
 
         if cmd == "scaffold":
@@ -172,8 +243,7 @@ class CLI:
 
         if cmd == "tests" and arg:
             try:
-                with open(arg, "r") as f:
-                    code = f.read()
+                code = self._read_file(arg)
                 print(self.brain.run_tool("test_generator", code=code, filename=arg))
             except FileNotFoundError:
                 self._print(f"❌ File not found: {arg}", "red")
@@ -188,7 +258,138 @@ class CLI:
                 self._print("Usage: nmap <file_or_paste_output>", "yellow")
             return True
 
+        if cmd == "pcap":
+            if arg and os.path.exists(arg):
+                print(self.brain.run_tool("pcap_parser", file_path=arg))
+            elif arg:
+                print(self.brain.run_tool("pcap_parser", raw_output=arg))
+            else:
+                self._print("Usage: pcap <file_or_paste_export>", "yellow")
+            return True
+
+        if cmd == "deps":
+            target = arg or "."
+            print(self.brain.run_tool("dependency_scanner", path=target))
+            return True
+
+        if cmd == "sast":
+            pieces = arg.split() if arg else []
+            target = pieces[0] if pieces else "."
+            engine = pieces[1] if len(pieces) > 1 else "auto"
+            print(self.brain.run_tool("sast_scanner", path=target, engine=engine))
+            return True
+
+        if cmd == "index":
+            target = arg or "."
+            print(self.brain.run_tool("knowledge_index", directory=target))
+            return True
+
+        if cmd == "ask" and arg:
+            print(self.brain.tools.tools["knowledge_base"].ask(arg))
+            return True
+
+        if cmd == "remember" and arg:
+            doc_id = self.brain.tools.tools["vector_memory"].add(arg, {"source": "note"})
+            self.brain.tools.tools["vector_memory"].save()
+            self._print(f"✅ Stored in vector memory (id {doc_id}).", "green")
+            return True
+
+        if cmd == "recall" and arg:
+            print(self.brain.run_tool("vector_search", query=arg, k=5))
+            return True
+
+        if cmd == "export":
+            self._export_report(arg)
+            return True
+
+        if cmd == "monitor" and arg:
+            self._monitor(arg)
+            return True
+
+        if cmd == "serve":
+            self._serve()
+            return True
+
+        if cmd == "voice":
+            from ui.voice import VoiceInterface
+
+            print(VoiceInterface().summary())
+            return True
+
         return False
+
+    def _show_reports(self):
+        """List the reports stored in the agent memory."""
+        if not self.brain.memory:
+            self._print("⚠ Memory is disabled.", "yellow")
+            return
+        reports = self.brain.memory.get_reports()
+        if not reports:
+            self._print("ℹ No reports stored yet.", "yellow")
+            return
+        print(f"Stored reports ({len(reports)}):")
+        for report in reports[:20]:
+            print(f"  • [{report['type']}] {report['title']} — {report['timestamp']}")
+
+    def _export_report(self, arg: str):
+        """Export a report to Markdown, HTML or PDF."""
+        pieces = arg.split() if arg else []
+        formats = ["md", "html", "pdf"]
+        source = pieces[0] if pieces else "latest"
+
+        content = None
+        title = "Security Report"
+        report_type = "report"
+
+        if source in ("latest", ""):
+            if not self.brain.memory:
+                self._print("❌ Memory is disabled — cannot export the latest report.", "red")
+                return
+            reports = self.brain.memory.get_reports()
+            if not reports:
+                self._print("❌ No reports stored yet.", "red")
+                return
+            latest = reports[0]
+            content = latest["content"]
+            title = latest.get("title") or latest.get("type", "Security Report")
+            report_type = latest.get("type", "report")
+        elif os.path.isfile(source):
+            content = self._read_file(source)
+            title = os.path.splitext(os.path.basename(source))[0]
+            report_type = "file"
+        else:
+            self._print(f"❌ File not found: {source}", "red")
+            return
+
+        result = self.brain.run_tool(
+            "report_exporter",
+            content=content,
+            title=title,
+            report_type=report_type,
+            formats=formats,
+        )
+        print(result)
+
+    def _monitor(self, arg: str):
+        """Watch a log file for new threats."""
+        pieces = arg.split()
+        path = pieces[0]
+        interval = int(pieces[1]) if len(pieces) > 1 else 5
+
+        monitor = self.brain.tools.tools["log_monitor"]
+        monitor.watch([path], interval=interval)
+
+    def _serve(self):
+        """Start the local web dashboard."""
+        try:
+            from web.app import serve
+
+            self._print("Starting dashboard on http://127.0.0.1:8000 — press Ctrl+C to stop.", "bold cyan")
+            serve(brain=self.brain)
+        except RuntimeError as e:
+            self._print(str(e), "red")
+        except KeyboardInterrupt:
+            self._print("\nDashboard stopped.", "bold green")
 
     def run(self):
         """Start the interactive CLI loop."""
@@ -198,26 +399,24 @@ class CLI:
 
         while self.running:
             try:
-                user_input = input("🤖 You: ").strip()
+                user_input = input("You: ").strip()
             except (KeyboardInterrupt, EOFError):
-                self._print("\n👋 Goodbye!", "bold green")
+                self._print("\nGoodbye!", "bold green")
                 break
 
             if not user_input:
                 continue
 
-            # Try built-in commands first
             if self._handle_builtin(user_input):
                 continue
 
-            # Route to LLM
             print()
             if HAS_RICH:
                 with self.console.status("[bold cyan]Thinking...[/bold cyan]"):
                     response = self.brain.chat(user_input)
             else:
-                print("⏳ Thinking...")
+                print("Thinking...")
                 response = self.brain.chat(user_input)
 
-            print(f"\n🛡  Agent: {response}\n")
+            print(f"\nAgent: {response}\n")
             print("-" * 60)

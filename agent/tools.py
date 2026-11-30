@@ -2,44 +2,83 @@
 Tool Controller - Routes tool calls to the appropriate modules.
 """
 
+from typing import Callable, Optional
+
 from security.log_analyzer import LogAnalyzer
 from security.nmap_parser import NmapParser
+from security.pcap_parser import PcapParser
 from security.vulnerability import VulnerabilityExplainer
 from security.password_checker import PasswordChecker
 from dev.code_review import CodeReviewer
 from dev.code_generator import CodeGenerator
 from dev.test_generator import TestGenerator
 from dev.project_scaffold import ProjectScaffold
+from dev.dependency_scanner import DependencyScanner
+from dev.sast_scanner import SastScanner
+from dev.refactor import RefactorAdvisor
 from agent.system_tools import SystemTools
+from agent.reporter import ReportExporter
+from agent.monitor import LogMonitor
+from agent.knowledge_base import ProjectKnowledgeBase
+from agent.vector_memory import VectorMemory
 
 
 class ToolController:
-    def __init__(self):
+    def __init__(
+        self,
+        vector_memory: Optional[VectorMemory] = None,
+        knowledge_base: Optional[ProjectKnowledgeBase] = None,
+    ):
+        self.vector_memory = vector_memory or VectorMemory()
+        self.knowledge_base = knowledge_base or ProjectKnowledgeBase(vector_memory=self.vector_memory)
+
         self.tools = {
             "log_analyzer": LogAnalyzer(),
             "nmap_parser": NmapParser(),
+            "pcap_parser": PcapParser(),
             "vulnerability_explainer": VulnerabilityExplainer(),
             "password_checker": PasswordChecker(),
             "code_reviewer": CodeReviewer(),
             "code_generator": CodeGenerator(),
             "test_generator": TestGenerator(),
             "project_scaffold": ProjectScaffold(),
+            "dependency_scanner": DependencyScanner(),
+            "sast_scanner": SastScanner(),
+            "refactor_advisor": RefactorAdvisor(),
+            "report_exporter": ReportExporter(),
+            "log_monitor": LogMonitor(),
             "system": SystemTools(),
+            "vector_memory": self.vector_memory,
+            "knowledge_base": self.knowledge_base,
         }
 
-        # Flat dispatch map
         self._dispatch = {
             "log_analyzer": ("log_analyzer", "analyze"),
             "nmap_parser": ("nmap_parser", "parse"),
+            "pcap_parser": ("pcap_parser", "analyze"),
             "vulnerability_explainer": ("vulnerability_explainer", "explain"),
             "password_checker": ("password_checker", "check"),
             "code_reviewer": ("code_reviewer", "review"),
             "code_generator": ("code_generator", "generate"),
             "test_generator": ("test_generator", "generate"),
             "project_scaffold": ("project_scaffold", "create"),
+            "dependency_scanner": ("dependency_scanner", "scan"),
+            "sast_scanner": ("sast_scanner", "scan"),
+            "refactor_advisor": ("refactor_advisor", "analyze"),
+            "report_exporter": ("report_exporter", "export_report"),
+            "log_monitor": ("log_monitor", "check_once"),
             "file_reader": ("system", "read_file"),
             "command_runner": ("system", "run_command"),
+            "vector_search": ("vector_memory", "search"),
+            "knowledge_index": ("knowledge_base", "index_project"),
+            "knowledge_search": ("knowledge_base", "search"),
         }
+
+    def set_llm(self, callback: Callable[[str], str]):
+        """Give tools access to the LLM (used for AI-assisted refactoring advice)."""
+        advisor = self.tools.get("refactor_advisor")
+        if advisor is not None:
+            advisor.llm = callback
 
     def run(self, tool_name: str, **params) -> str:
         """Execute a tool by name with given parameters."""
@@ -54,15 +93,45 @@ class ToolController:
             return f"❌ Tool '{tool_name}' has no method '{method_name}'."
 
         try:
-            return method(**params)
+            result = method(**params)
         except TypeError as e:
             return f"❌ Tool '{tool_name}' parameter error: {e}"
         except Exception as e:
             return f"❌ Tool '{tool_name}' failed: {e}"
 
+        if isinstance(result, list):
+            return self._format_result(tool_name, result)
+        if isinstance(result, dict):
+            return self._format_result(tool_name, result)
+        return result
+
+    @staticmethod
+    def _format_result(tool_name: str, result) -> str:
+        """Render structured tool output as readable text."""
+        import json
+
+        if tool_name == "report_exporter":
+            exporter = ReportExporter()
+            return exporter.describe(result)
+
+        if tool_name == "vector_search":
+            if not result:
+                return "ℹ No matching memories found."
+            lines = ["Vector memory matches:"]
+            for item in result:
+                source = item.get("metadata", {}).get("source", "memory")
+                snippet = item["text"].strip().replace("\n", " ")[:160]
+                lines.append(f"  • [{source}] score={item['score']} {snippet}")
+            return "\n".join(lines)
+
+        if tool_name in ("knowledge_index", "knowledge_search"):
+            return json.dumps(result, indent=2, default=str)
+
+        return json.dumps(result, indent=2, default=str)
+
     def list_tools(self) -> str:
         """Return a human-readable list of available tools."""
-        lines = ["🔧 Available Tools:\n"]
+        lines = ["Available Tools:\n"]
         for name in self._dispatch:
             lines.append(f"  • {name}")
         return "\n".join(lines)

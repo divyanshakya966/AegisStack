@@ -6,6 +6,7 @@ A local DevSecOps AI assistant for cybersecurity and software development.
 
 import argparse
 import sys
+
 from agent.brain import AgentBrain
 from ui.cli import CLI
 
@@ -20,14 +21,116 @@ Examples:
   python main.py --model codellama      # Use a specific model
   python main.py --analyze-log /var/log/auth.log
   python main.py --review-code myfile.py
+  python main.py --cve CVE-2021-44228 --live
+  python main.py --pcap capture.txt
+  python main.py --deps .
+  python main.py --sast src/
+  python main.py --refactor myfile.py
+  python main.py --export report.md
+  python main.py --index .
+  python main.py --monitor /var/log/auth.log --interval 10
+  python main.py --serve                # Local web dashboard
         """
     )
     parser.add_argument("--model", default="llama3", help="Ollama model to use (default: llama3)")
     parser.add_argument("--analyze-log", metavar="FILE", help="Analyze a log file directly")
     parser.add_argument("--review-code", metavar="FILE", help="Review a code file directly")
+    parser.add_argument("--refactor", metavar="FILE", help="Suggest refactoring steps for a file")
+    parser.add_argument("--cve", metavar="CVE-ID", help="Explain a CVE or vulnerability")
+    parser.add_argument("--live", action="store_true", help="Use the live CVE API for --cve")
+    parser.add_argument("--pcap", metavar="FILE", help="Analyze a tshark/Wireshark text export")
+    parser.add_argument("--deps", metavar="PATH", help="Audit dependencies in a project directory")
+    parser.add_argument("--sast", metavar="PATH", help="Run static analysis on a path")
+    parser.add_argument("--export", metavar="FILE", help="Export a report (or 'latest') to md/html/pdf")
+    parser.add_argument("--formats", default="md,html,pdf", help="Export formats (default: md,html,pdf)")
+    parser.add_argument("--index", metavar="DIR", help="Index a project into the knowledge base")
+    parser.add_argument("--monitor", metavar="FILE", help="Watch a log file for new threats")
+    parser.add_argument("--interval", type=int, default=5, help="Monitor poll interval in seconds")
+    parser.add_argument("--serve", action="store_true", help="Start the local web dashboard")
+    parser.add_argument("--host", default="127.0.0.1", help="Dashboard host (default: 127.0.0.1)")
+    parser.add_argument("--port", type=int, default=8000, help="Dashboard port (default: 8000)")
     parser.add_argument("--no-memory", action="store_true", help="Disable persistent memory")
     parser.add_argument("--verbose", action="store_true", help="Enable verbose output")
     return parser.parse_args()
+
+
+def run_one_shot(args, brain):
+    """Run the requested one-shot action. Returns True when an action was executed."""
+    if args.analyze_log:
+        print(brain.run_tool("log_analyzer", file_path=args.analyze_log))
+        return True
+
+    if args.review_code:
+        with open(args.review_code, "r", errors="replace") as f:
+            code = f.read()
+        print(brain.run_tool("code_reviewer", code=code, filename=args.review_code))
+        return True
+
+    if args.refactor:
+        with open(args.refactor, "r", errors="replace") as f:
+            code = f.read()
+        print(brain.run_tool("refactor_advisor", code=code, filename=args.refactor))
+        return True
+
+    if args.cve:
+        print(brain.run_tool("vulnerability_explainer", cve_or_name=args.cve, live=args.live))
+        return True
+
+    if args.pcap:
+        print(brain.run_tool("pcap_parser", file_path=args.pcap))
+        return True
+
+    if args.deps:
+        print(brain.run_tool("dependency_scanner", path=args.deps))
+        return True
+
+    if args.sast:
+        print(brain.run_tool("sast_scanner", path=args.sast))
+        return True
+
+    if args.export:
+        formats = [f.strip() for f in args.formats.split(",") if f.strip()]
+        content = None
+        title = "Security Report"
+        report_type = "report"
+
+        if args.export in ("latest", ""):
+            if not brain.memory:
+                print("❌ Memory is disabled — cannot export the latest report.")
+                return True
+            reports = brain.memory.get_reports()
+            if not reports:
+                print("❌ No reports stored yet.")
+                return True
+            latest = reports[0]
+            content = latest["content"]
+            title = latest.get("title") or latest.get("type", "Security Report")
+            report_type = latest.get("type", "report")
+        else:
+            with open(args.export, "r", errors="replace") as f:
+                content = f.read()
+            title = args.export
+            report_type = "file"
+
+        print(brain.run_tool(
+            "report_exporter",
+            content=content,
+            title=title,
+            report_type=report_type,
+            formats=formats,
+        ))
+        return True
+
+    if args.index:
+        print(brain.run_tool("knowledge_index", directory=args.index))
+        return True
+
+    if args.monitor:
+        monitor = brain.tools.tools["log_monitor"]
+        monitor.watch([args.monitor], interval=args.interval)
+        return True
+
+    return False
 
 
 def main():
@@ -35,20 +138,19 @@ def main():
 
     brain = AgentBrain(model=args.model, use_memory=not args.no_memory, verbose=args.verbose)
 
-    # Quick one-shot commands
-    if args.analyze_log:
-        result = brain.run_tool("log_analyzer", file_path=args.analyze_log)
-        print(result)
+    if args.serve:
+        try:
+            from web.app import serve
+
+            serve(brain=brain, host=args.host, port=args.port)
+        except RuntimeError as e:
+            print(str(e))
+            sys.exit(1)
+        return
+
+    if run_one_shot(args, brain):
         sys.exit(0)
 
-    if args.review_code:
-        with open(args.review_code, "r") as f:
-            code = f.read()
-        result = brain.run_tool("code_reviewer", code=code, filename=args.review_code)
-        print(result)
-        sys.exit(0)
-
-    # Start interactive CLI
     cli = CLI(brain)
     cli.run()
 

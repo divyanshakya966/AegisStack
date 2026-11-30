@@ -4,14 +4,32 @@ requests>=2.31.0
 # UI
 rich>=13.0.0
 
-# Optional: LangChain integration
-# langchain>=0.1.0
-# langchain-community>=0.0.10
+# Web dashboard (optional)
+# fastapi>=0.110.0
+# uvicorn>=0.27.0
+# python-multipart>=0.0.9
 
-# Optional: Vector memory
+# Optional: Vector memory backends
 # faiss-cpu>=1.7.4
 # chromadb>=0.4.0
 # sentence-transformers>=2.2.0
+
+# Optional: SAST engines
+# bandit>=1.7.5
+# semgrep>=1.70.0
+
+# Optional: Dependency auditing
+# pip-audit>=2.6.0
+
+# Optional: Voice interface
+# sounddevice>=0.4.6
+# numpy>=1.26.0
+# faster-whisper>=1.0.0
+# pyttsx3>=2.90
+
+# Optional: LangChain integration
+# langchain>=0.1.0
+# langchain-community>=0.0.10
 
 # Dev tools
 pytest>=7.4.0

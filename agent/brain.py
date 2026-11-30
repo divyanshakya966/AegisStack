@@ -3,8 +3,9 @@ Agent Brain - Core LLM orchestration and tool routing.
 """
 
 import json
-import re
-from typing import Optional
+import os
+from typing import Callable, Dict, List, Optional
+
 from agent.tools import ToolController
 from agent.memory import MemoryManager
 
@@ -19,28 +20,54 @@ When the user requests an action that matches one of your tools, respond with a 
 
 Available tools:
 - log_analyzer(file_path): Analyze a log file for threats and anomalies
-- nmap_parser(raw_output): Parse and summarize nmap scan output
-- vulnerability_explainer(cve_or_name): Explain a CVE or vulnerability
+- nmap_parser(raw_output, file_path): Parse and summarize nmap scan output
+- pcap_parser(raw_output, file_path): Analyze a tshark/Wireshark text export
+- vulnerability_explainer(cve_or_name, live): Explain a CVE or vulnerability type
 - password_checker(password): Check password strength
-- code_generator(language, description): Generate code
+- code_generator(language, description, template_type): Generate code
 - code_reviewer(code, filename): Review code for bugs and security issues
-- test_generator(code, language): Generate unit tests for code
-- project_scaffold(name, type): Create a project folder structure
+- refactor_advisor(code, filename, use_llm): Suggest refactoring steps
+- test_generator(code, language, filename): Generate unit tests for code
+- project_scaffold(name, project_type, output_dir): Create a project folder structure
+- dependency_scanner(path): Audit dependencies for known vulnerabilities
+- sast_scanner(path, engine): Run Bandit/Semgrep static analysis
+- report_exporter(content, title, report_type, formats): Export a report to md/html/pdf
 - file_reader(file_path): Read a file's contents
 - command_runner(command): Run a whitelisted system command
+- knowledge_base(directory): Index a project so it can be searched later
+- vector_search(query): Search the agent's long-term vector memory
 
 For general questions or explanations, respond in plain text.
 Always prioritize security. Never execute dangerous commands.
+Only emit one tool call at a time and always use valid JSON.
 """
+
+REPORT_TOOLS = {
+    "log_analyzer", "nmap_parser", "pcap_parser", "code_reviewer",
+    "refactor_advisor", "dependency_scanner", "sast_scanner", "vulnerability_explainer",
+}
+
+MAX_HISTORY_MESSAGES = 20
+SUMMARY_TRIGGER = 16
 
 
 class AgentBrain:
-    def __init__(self, model: str = "llama3", use_memory: bool = True, verbose: bool = False):
+    def __init__(
+        self,
+        model: str = "llama3",
+        use_memory: bool = True,
+        verbose: bool = False,
+        confirm_callback: Optional[Callable[[str], bool]] = None,
+        knowledge_base=None,
+    ):
         self.model = model
         self.verbose = verbose
         self.tools = ToolController()
         self.memory = MemoryManager() if use_memory else None
-        self.conversation_history = []
+        self.conversation_history: List[Dict] = []
+        self.confirm_callback = confirm_callback
+        self.knowledge_base = knowledge_base
+        self.tools.set_llm(self._call_llm)
         self._check_ollama()
 
     def _check_ollama(self):
@@ -57,23 +84,51 @@ class AgentBrain:
         except Exception:
             print("⚠  Ollama not reachable at http://localhost:11434. Start it with: ollama serve")
 
+    def _build_messages(self, user_message: str) -> List[Dict]:
+        """Build the message list sent to Ollama."""
+        messages = [{"role": "system", "content": SYSTEM_PROMPT}]
+
+        for msg in self.conversation_history[-MAX_HISTORY_MESSAGES:]:
+            messages.append(msg)
+
+        context = self._knowledge_context(user_message)
+        if context:
+            messages.append({"role": "system", "content": context})
+
+        messages.append({"role": "user", "content": user_message})
+        return messages
+
+    def _knowledge_context(self, user_message: str) -> str:
+        """Retrieve relevant project knowledge for the current message."""
+        if not self.knowledge_base:
+            return ""
+        try:
+            results = self.knowledge_base.search(user_message, k=3)
+        except Exception:
+            return ""
+
+        if not results:
+            return ""
+
+        snippets = []
+        for result in results:
+            source = result.get("metadata", {}).get("source", "project")
+            snippet = result["text"].strip().replace("\n", " ")[:400]
+            snippets.append(f"[{source}] {snippet}")
+
+        return (
+            "Relevant excerpts from the indexed project (use them when they help):\n"
+            + "\n".join(snippets)
+        )
+
     def _call_llm(self, user_message: str) -> str:
         """Send message to Ollama and get a response."""
         try:
             import requests
 
-            # Build messages with history
-            messages = [{"role": "system", "content": SYSTEM_PROMPT}]
-
-            # Add recent conversation history (last 10 exchanges)
-            for msg in self.conversation_history[-20:]:
-                messages.append(msg)
-
-            messages.append({"role": "user", "content": user_message})
-
             payload = {
                 "model": self.model,
-                "messages": messages,
+                "messages": self._build_messages(user_message),
                 "stream": False,
             }
 
@@ -86,59 +141,149 @@ class AgentBrain:
 
     def _parse_tool_call(self, response: str) -> Optional[dict]:
         """Extract a JSON tool call from the LLM response."""
-        # Try to find JSON block
-        match = re.search(r'\{[^{}]*"tool"[^{}]*\}', response, re.DOTALL)
-        if match:
-            try:
-                return json.loads(match.group())
-            except json.JSONDecodeError:
-                pass
+        if not response:
+            return None
+
+        cleaned = response.replace("```json", " ").replace("```", " ")
+        for index, char in enumerate(cleaned):
+            if char != "{":
+                continue
+
+            depth = 0
+            in_string = False
+            escaped = False
+
+            for position in range(index, len(cleaned)):
+                current = cleaned[position]
+
+                if in_string:
+                    if escaped:
+                        escaped = False
+                    elif current == "\\":
+                        escaped = True
+                    elif current == '"':
+                        in_string = False
+                    continue
+
+                if current == '"':
+                    in_string = True
+                elif current == "{":
+                    depth += 1
+                elif current == "}":
+                    depth -= 1
+                    if depth == 0:
+                        chunk = cleaned[index:position + 1]
+                        try:
+                            payload = json.loads(chunk)
+                        except json.JSONDecodeError:
+                            break
+                        if isinstance(payload, dict) and "tool" in payload:
+                            return payload
+                        break
+
         return None
 
     def run_tool(self, tool_name: str, **params) -> str:
         """Directly invoke a tool by name."""
-        return self.tools.run(tool_name, **params)
+        if tool_name == "command_runner" and "confirmed" not in params:
+            params["confirmed"] = self._request_confirmation(params.get("command", ""))
+
+        result = self.tools.run(tool_name, **params)
+
+        if self.memory:
+            status = "ok" if not result.startswith("❌") else "error"
+            self.memory.log_action(tool_name, params.get("command") or params.get("file_path") or "", status)
+
+            if tool_name in REPORT_TOOLS:
+                source = params.get("file_path") or params.get("title") or tool_name
+                title = os.path.basename(str(source)) or str(tool_name)
+                self.memory.save_report(tool_name, result, title=title)
+
+        return result
+
+    def _request_confirmation(self, command: str) -> bool:
+        """Ask the user to approve a sensitive command."""
+        system_tools = self.tools.tools.get("system")
+        if not system_tools or not system_tools.requires_confirmation(command):
+            return True
+
+        if not self.confirm_callback:
+            return False
+
+        return bool(self.confirm_callback(command))
 
     def chat(self, user_message: str) -> str:
         """Process a user message and return the agent's response."""
-        # Save to memory
         if self.memory:
             self.memory.save_message("user", user_message)
 
-        # Get LLM response
         raw_response = self._call_llm(user_message)
 
         if self.verbose:
             print(f"[Brain Raw] {raw_response}")
 
-        # Check for tool call
         tool_call = self._parse_tool_call(raw_response)
         if tool_call:
             tool_name = tool_call.get("tool")
-            params = tool_call.get("params", {})
-            tool_result = self.tools.run(tool_name, **params)
+            params = tool_call.get("params", {}) or {}
 
-            # Send tool result back to LLM for a natural response
-            follow_up = f"Tool '{tool_name}' returned:\n\n{tool_result}\n\nPlease summarize this result for the user."
+            if not isinstance(params, dict):
+                params = {}
+
+            tool_result = self.run_tool(tool_name, **params)
+
+            follow_up = (
+                f"Tool '{tool_name}' returned:\n\n{tool_result}\n\n"
+                "Please summarize this result for the user."
+            )
             final_response = self._call_llm(follow_up)
 
-            # Update conversation history
             self.conversation_history.append({"role": "user", "content": user_message})
             self.conversation_history.append({"role": "assistant", "content": final_response})
 
             if self.memory:
                 self.memory.save_message("assistant", final_response)
 
+            self._maybe_summarize()
             return final_response
 
-        # Plain text response
         self.conversation_history.append({"role": "user", "content": user_message})
         self.conversation_history.append({"role": "assistant", "content": raw_response})
 
         if self.memory:
             self.memory.save_message("assistant", raw_response)
 
+        self._maybe_summarize()
         return raw_response
+
+    def _maybe_summarize(self):
+        """Summarize older turns when the context window grows too large."""
+        if len(self.conversation_history) < SUMMARY_TRIGGER:
+            return
+
+        keep = SUMMARY_TRIGGER // 2
+        older = self.conversation_history[:-keep]
+        recent = self.conversation_history[-keep:]
+
+        transcript = "\n".join(
+            f"{message.get('role', 'user')}: {message.get('content', '')}" for message in older
+        )
+        summary = self._call_llm(
+            "Summarize the following conversation in at most 8 bullet points. "
+            "Keep decisions, findings and open tasks.\n\n"
+            f"{transcript[:6000]}"
+        )
+
+        if not summary or summary.startswith("[LLM Error]"):
+            self.conversation_history = recent
+            return
+
+        if self.memory:
+            self.memory.save_summary(summary, len(older))
+
+        self.conversation_history = [
+            {"role": "system", "content": f"Summary of earlier conversation:\n{summary}"}
+        ] + recent
 
     def reset_conversation(self):
         """Clear current conversation context."""

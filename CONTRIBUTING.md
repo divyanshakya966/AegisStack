@@ -4,7 +4,7 @@ Thank you for your interest in contributing! This document outlines how to get s
 
 ---
 
-## 🚀 Getting Started
+## Getting Started
 
 1. **Fork** the repository on GitHub
 2. **Clone** your fork locally:
@@ -25,7 +25,7 @@ Thank you for your interest in contributing! This document outlines how to get s
 
 ---
 
-## 🧪 Running Tests
+## Running Tests
 
 Before submitting a PR, ensure all tests pass:
 
@@ -41,7 +41,7 @@ flake8 . --max-line-length=120
 
 ---
 
-## 📋 Contribution Guidelines
+## Contribution Guidelines
 
 ### Code Style
 - Follow PEP 8 with a max line length of 120 characters
@@ -79,7 +79,7 @@ refactor: simplify tool dispatch logic
 
 ---
 
-## 🐛 Reporting Bugs
+## Reporting Bugs
 
 Open an issue with:
 - A clear description of the bug
@@ -89,7 +89,7 @@ Open an issue with:
 
 ---
 
-## 💡 Suggesting Features
+## Suggesting Features
 
 Open an issue labeled `enhancement` with:
 - A clear description of the feature
@@ -98,7 +98,7 @@ Open an issue labeled `enhancement` with:
 
 ---
 
-## 🔐 Reporting Security Issues
+## Reporting Security Issues
 
 Please **do not** open public issues for security vulnerabilities.
 
@@ -106,6 +106,6 @@ Email: `security@yourproject.com` (or use GitHub private vulnerability reporting
 
 ---
 
-## 📄 License
+## License
 
 By contributing, you agree that your contributions will be licensed under the MIT License.

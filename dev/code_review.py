@@ -7,7 +7,6 @@ from typing import List, Dict
 from datetime import datetime
 
 
-# Security vulnerability patterns by language
 SECURITY_PATTERNS = {
     "all": [
         (r"(?i)password\s*=\s*['\"][^'\"]+['\"]", "CRITICAL", "Hardcoded password detected"),
@@ -72,7 +71,6 @@ def detect_language(filename: str, code: str) -> str:
                    "c": "c", "cpp": "c", "h": "c", "sql": "sql", "php": "php"}
         if ext in mapping:
             return mapping[ext]
-    # Fallback: content heuristics
     if "def " in code and "import " in code:
         return "python"
     if "function " in code or "const " in code or "var " in code:
@@ -90,13 +88,23 @@ class CodeReviewer:
 
         language = detect_language(filename, code)
         lines = code.splitlines()
+        findings = self.scan(code, filename=filename, language=language)
+
+        return self._build_report(filename or "code", language, lines, findings)
+
+    def scan(self, code: str, filename: str = "", language: str = "") -> List[Dict]:
+        """Return structured findings for the given code."""
+        if not code or not code.strip():
+            return []
+
+        language = language or detect_language(filename, code)
+        lines = code.splitlines()
 
         findings = []
         findings.extend(self._scan_patterns(lines, SECURITY_PATTERNS.get("all", []), "security"))
         findings.extend(self._scan_patterns(lines, SECURITY_PATTERNS.get(language, []), "security"))
         findings.extend(self._scan_patterns(lines, QUALITY_PATTERNS, "quality"))
-
-        return self._build_report(filename or "code", language, lines, findings)
+        return findings
 
     def _scan_patterns(self, lines: List[str], patterns: List, category: str) -> List[Dict]:
         results = []
@@ -110,27 +118,26 @@ class CodeReviewer:
                         "message": message,
                         "category": category,
                     })
-                    break  # One finding per line per scan
+                    break
         return results
 
     def _build_report(self, filename: str, language: str, lines: List[str], findings: List[Dict]) -> str:
         security_findings = [f for f in findings if f["category"] == "security"]
         quality_findings = [f for f in findings if f["category"] == "quality"]
 
-        # Sort by severity
         sev_order = {"CRITICAL": 0, "HIGH": 1, "MEDIUM": 2, "LOW": 3}
         security_findings.sort(key=lambda f: sev_order.get(f["severity"], 4))
 
         report = [
             "=" * 60,
-            "🔍 CODE REVIEW REPORT",
+            "CODE REVIEW REPORT",
             "=" * 60,
-            f"📄 File     : {filename}",
-            f"🔤 Language : {language.capitalize()}",
-            f"📋 Lines    : {len(lines)}",
-            f"🕐 Reviewed : {datetime.now().strftime('%Y-%m-%d %H:%M:%S')}",
+            f"File     : {filename}",
+            f"Language : {language.capitalize()}",
+            f"Lines    : {len(lines)}",
+            f"Reviewed : {datetime.now().strftime('%Y-%m-%d %H:%M:%S')}",
             "",
-            f"📊 SUMMARY: {len(security_findings)} security issue(s), {len(quality_findings)} quality note(s)",
+            f"SUMMARY: {len(security_findings)} security issue(s), {len(quality_findings)} quality note(s)",
             "",
         ]
 
@@ -145,7 +152,7 @@ class CodeReviewer:
                 report.append(f"   Code: {f['code']}")
 
         if quality_findings:
-            report.append("\n\n📝 CODE QUALITY NOTES:")
+            report.append("\n\nCODE QUALITY NOTES:")
             report.append("-" * 50)
             for f in quality_findings:
                 report.append(f"\n🔵 Line {f['line']} [{f['severity']}]: {f['message']}")

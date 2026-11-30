@@ -1,10 +1,10 @@
-## 📋 Description
+## Description
 
 A clear description of what this PR does.
 
 Fixes #(issue number)
 
-## 🔧 Type of Change
+## Type of Change
 
 - [ ] Bug fix
 - [ ] New feature
@@ -22,7 +22,7 @@ Fixes #(issue number)
 - [ ] No hardcoded secrets or credentials
 - [ ] No dangerous shell execution patterns
 
-## 🧪 How to Test
+## How to Test
 
 Steps to test this change:
 
@@ -30,4 +30,4 @@ Steps to test this change:
 2. Type `...`
 3. Verify `...`
 
-## 📸 Screenshots (if applicable)
+## Screenshots (if applicable)

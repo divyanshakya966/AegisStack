@@ -1,4 +1,4 @@
-# 🗺 Hybrid AI Agent — Development Roadmap
+# Hybrid AI Agent — Development Roadmap
 
 This document tracks the full development roadmap from beginner to advanced implementation.
 
@@ -42,7 +42,7 @@ This document tracks the full development roadmap from beginner to advanced impl
 ### Dev Tools
 - [x] `code_generator()` — Code template generation
 - [x] `code_reviewer()` — Static security analysis
-- [x] `test_generator()` — Unit test generation
+- [x] `test_generator()` — Unit test scaffolding
 - [x] `project_scaffold()` — Project structure creation
 
 ### System Tools
@@ -59,9 +59,9 @@ This document tracks the full development roadmap from beginner to advanced impl
 - [x] IP frequency analysis
 - [x] Nmap port risk assessment
 - [x] CVE knowledge base
-- [ ] **TODO:** Live CVE API integration (NVD/CIRCL API)
-- [ ] **TODO:** Wireshark PCAP text export parsing
-- [ ] **TODO:** PDF report generation
+- [x] Live CVE API integration (NVD/CIRCL API)
+- [x] Wireshark PCAP text export parsing
+- [x] PDF/HTML/Markdown report generation
 
 ---
 
@@ -73,9 +73,9 @@ This document tracks the full development roadmap from beginner to advanced impl
 - [x] Code template generation
 - [x] Unit test scaffolding
 - [x] Project structure creation
-- [ ] **TODO:** Refactoring suggestions (via LLM)
-- [ ] **TODO:** Dependency vulnerability scanning (pip-audit, npm audit)
-- [ ] **TODO:** SAST integration (Bandit, Semgrep)
+- [x] Refactoring suggestions (heuristics + optional LLM review)
+- [x] Dependency vulnerability scanning (pip-audit, npm audit, bundled advisory DB)
+- [x] SAST integration (Bandit, Semgrep, built-in fallback)
 
 ---
 
@@ -84,29 +84,28 @@ This document tracks the full development roadmap from beginner to advanced impl
 **Goal:** Persistent agent memory.
 
 - [x] Short-term memory (conversation context window)
-- [x] Long-term memory (SQLite — messages, reports, notes)
-- [ ] **TODO:** Vector memory (FAISS/ChromaDB for semantic search)
-- [ ] **TODO:** Project knowledge base indexing
-- [ ] **TODO:** Auto-summarization of long conversations
+- [x] Long-term memory (SQLite — messages, reports, notes, actions, summaries)
+- [x] Vector memory (FAISS/ChromaDB backends, dependency-free fallback)
+- [x] Project knowledge base indexing
+- [x] Auto-summarization of long conversations
 
 ---
 
-## 🔄 Phase 6 — Interface + Automation (Weeks 14–16)
+## ✅ Phase 6 — Interface + Automation (Weeks 14–16)
 
 **Goal:** Polish and expand interface options.
 
 - [x] CLI with rich formatting
-- [ ] **TODO:** Web dashboard (FastAPI + React/HTMX)
-- [ ] **TODO:** File upload via web UI
-- [ ] **TODO:** Report export (PDF, Markdown)
-- [ ] **TODO:** Scheduled/automated log monitoring
-- [ ] **TODO:** Alerting & notifications
-- [ ] **TODO:** Voice interface (Whisper STT + TTS)
+- [x] Web dashboard (FastAPI, local-only assets, no CDN)
+- [x] File upload via web UI (logs and source code)
+- [x] Report export (PDF, HTML, Markdown)
+- [x] Scheduled/automated log monitoring
+- [x] Alerting & notifications (console, file, webhook)
+- [x] Voice interface (Whisper STT + TTS)
 
 ---
 
-## 🔮 Future Ideas
-
+## Future Ideas
 - Docker containerization
 - Multi-agent coordination
 - Integration with threat intelligence feeds (Shodan, VirusTotal)
@@ -116,7 +115,7 @@ This document tracks the full development roadmap from beginner to advanced impl
 
 ---
 
-## 📊 Milestones (Portfolio Checkpoints)
+## Milestones (Portfolio Checkpoints)
 
 | Milestone | Status | Description |
 |-----------|--------|-------------|
@@ -124,4 +123,5 @@ This document tracks the full development roadmap from beginner to advanced impl
 | M2: Security log analyzer | ✅ | Threat detection in logs |
 | M3: Code review assistant | ✅ | Static security analysis |
 | M4: Hybrid agent with tools | ✅ | Full tool routing |
-| M5: Web UI + reports | 🔄 | In progress |
+| M5: Web UI + reports | ✅ | Dashboard, export, monitoring, alerts |
+| M6: Persistent intelligence | ✅ | Vector memory, knowledge base, live CVE data |

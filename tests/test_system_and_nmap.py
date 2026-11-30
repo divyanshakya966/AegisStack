@@ -3,12 +3,9 @@ Tests for agent/system_tools.py and security/nmap_parser.py
 """
 
 import pytest
-import os
 from agent.system_tools import SystemTools
 from security.nmap_parser import NmapParser
 
-
-# ─── System Tools ─────────────────────────────────────────────────────────────
 
 @pytest.fixture
 def sys_tools():
@@ -57,8 +54,6 @@ def test_list_allowed_commands(sys_tools):
     assert "whoami" in result
     assert "ls" in result
 
-
-# ─── Nmap Parser ──────────────────────────────────────────────────────────────
 
 SAMPLE_NMAP = """
 Nmap scan report for 192.168.1.1

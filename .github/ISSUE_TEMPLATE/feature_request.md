@@ -6,22 +6,22 @@ labels: enhancement
 assignees: ''
 ---
 
-## 💡 Feature Description
+## Feature Description
 
 A clear description of the feature you'd like to see.
 
-## 🎯 Use Case
+## Use Case
 
 Why do you need this feature? What problem does it solve?
 
-## 🔧 Proposed Solution
+## Proposed Solution
 
 How would you implement or use this feature?
 
-## 🔄 Alternatives Considered
+## Alternatives Considered
 
 Have you considered any other approaches?
 
-## 📋 Additional Context
+## Additional Context
 
 Any other context, screenshots, or examples.

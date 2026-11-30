@@ -9,7 +9,6 @@ from datetime import datetime
 from typing import Dict, List, Tuple
 
 
-# Threat pattern signatures
 THREAT_PATTERNS = {
     "SSH Brute Force": [
         r"Failed password for .+ from ([\d.]+)",
@@ -53,8 +52,11 @@ SEVERITY_MAP = {
 
 
 class LogAnalyzer:
-    def analyze(self, file_path: str) -> str:
-        """Analyze a log file for security threats."""
+    def analyze(self, file_path: str = "", log_text: str = "") -> str:
+        """Analyze a log file (or raw log text) for security threats."""
+        if log_text and not file_path:
+            return self.analyze_text(log_text)
+
         path = os.path.abspath(os.path.expanduser(file_path))
 
         if not os.path.exists(path):
@@ -76,6 +78,9 @@ class LogAnalyzer:
 
     def analyze_text(self, log_text: str) -> str:
         """Analyze raw log text (not a file)."""
+        if not log_text or not log_text.strip():
+            return "⚠ Log file is empty."
+
         lines = log_text.splitlines(keepends=True)
         findings = self._scan_threats(lines)
         ip_stats = self._extract_ips(lines)
@@ -103,14 +108,13 @@ class LogAnalyzer:
     def _build_report(self, source: str, lines: List[str], findings: dict, ip_stats: Counter) -> str:
         report = []
         report.append("=" * 60)
-        report.append("🔍 SECURITY LOG ANALYSIS REPORT")
+        report.append("SECURITY LOG ANALYSIS REPORT")
         report.append("=" * 60)
-        report.append(f"📂 Source : {source}")
-        report.append(f"📋 Lines  : {len(lines):,}")
-        report.append(f"🕐 Time   : {datetime.now().strftime('%Y-%m-%d %H:%M:%S')}")
+        report.append(f"Source : {source}")
+        report.append(f"Lines  : {len(lines):,}")
+        report.append(f"Time   : {datetime.now().strftime('%Y-%m-%d %H:%M:%S')}")
         report.append("")
 
-        # Threat summary
         active_threats = {k: v for k, v in findings.items() if v}
         if not active_threats:
             report.append("✅ No known threat patterns detected.")
@@ -121,21 +125,19 @@ class LogAnalyzer:
                 severity = SEVERITY_MAP.get(threat, "MEDIUM")
                 icon = "🔴" if severity == "CRITICAL" else "🟠" if severity == "HIGH" else "🟡"
                 report.append(f"\n{icon} {threat} [{severity}] — {len(matches)} occurrence(s)")
-                for lineno, line in matches[:3]:  # show up to 3 examples
+                for lineno, line in matches[:3]:
                     report.append(f"   Line {lineno}: {line[:100]}")
                 if len(matches) > 3:
                     report.append(f"   ... and {len(matches) - 3} more")
 
-        # Top IPs
         if ip_stats:
-            report.append("\n\n📡 TOP SOURCE IPs:")
+            report.append("\n\nTOP SOURCE IPs:")
             report.append("-" * 40)
             for ip, count in ip_stats.most_common(10):
                 bar = "█" * min(count, 20)
                 report.append(f"  {ip:<18} {count:>5}x  {bar}")
 
-        # Recommendations
-        report.append("\n\n💡 RECOMMENDATIONS:")
+        report.append("\n\nRECOMMENDATIONS:")
         report.append("-" * 40)
         if "SSH Brute Force" in active_threats:
             report.append("• Consider implementing fail2ban or IP blocking for repeated SSH failures.")

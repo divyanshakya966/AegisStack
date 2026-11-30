@@ -7,8 +7,6 @@ from security.password_checker import PasswordChecker
 from security.vulnerability import VulnerabilityExplainer
 
 
-# ─── Password Checker ─────────────────────────────────────────────────────────
-
 @pytest.fixture
 def checker():
     return PasswordChecker()
@@ -53,8 +51,6 @@ def test_entropy_shown(checker):
     result = checker.check("MyPassw0rd!")
     assert "bits" in result
 
-
-# ─── Vulnerability Explainer ──────────────────────────────────────────────────
 
 @pytest.fixture
 def explainer():

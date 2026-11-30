@@ -1,4 +1,4 @@
-# 🧠 Hybrid AI Agent
+# Hybrid AI Agent
 
 > A **local, private** DevSecOps AI assistant for cybersecurity analysis and software development — powered by Ollama and local LLMs.
 
@@ -9,41 +9,43 @@
 
 ---
 
-## 🎯 What Is This?
+## What Is This?
 
 The Hybrid AI Agent is a local command-line AI assistant that combines:
 
-- 🛡 **Cybersecurity intelligence** — log analysis, nmap parsing, CVE explanations, password checking
-- 💻 **Software development assistance** — code generation, code review, test generation, project scaffolding
-- ⚙ **System automation** — safe file reading, whitelisted command execution
+- **Cybersecurity intelligence** — log analysis, nmap parsing, PCAP analysis, CVE explanations, password checking
+- **Software development assistance** — code generation, code review, test generation, refactoring advice, project scaffolding
+- **Supply chain security** — dependency audits and SAST (Bandit/Semgrep) integration
+- **System automation** — safe file reading, whitelisted command execution, scheduled log monitoring
+- **Persistent memory** — SQLite conversations plus vector memory and a searchable project knowledge base
 
 Everything runs **100% locally**. No data leaves your machine.
 
 ---
 
-## 🖥 Demo
+## Demo
 
 ```
-🤖 You: analyze /var/log/auth.log
+You: analyze /var/log/auth.log
 
-🛡 Agent:
+Agent:
 ============================================================
-🔍 SECURITY LOG ANALYSIS REPORT
+SECURITY LOG ANALYSIS REPORT
 ============================================================
-📂 Source : /var/log/auth.log
-📋 Lines  : 2,847
-🕐 Time   : 2025-01-15 14:22:31
+Source : /var/log/auth.log
+Lines  : 2,847
+Time   : 2025-01-15 14:22:31
 
 🚨 THREATS FOUND (2 categories):
 ----------------------------------------
-🔴 SSH Brute Force [HIGH] — 134 occurrence(s)
+🟠 SSH Brute Force [HIGH] — 134 occurrence(s)
    Line 412: Jan 15 14:01:22 sshd[1234]: Failed password for root from 192.168.1.100
    ...
 ```
 
 ---
 
-## 🚀 Quick Start
+## Quick Start
 
 ### Prerequisites
 
@@ -77,7 +79,7 @@ python main.py
 
 ---
 
-## 📋 Usage
+## Usage
 
 ### Interactive Mode
 
@@ -96,6 +98,31 @@ python main.py --analyze-log /var/log/auth.log
 
 # Review a code file
 python main.py --review-code myapp.py
+
+# Explain a CVE (add --live for the NVD/CIRCL API)
+python main.py --cve CVE-2021-44228 --live
+
+# Analyse a Wireshark/tshark text export
+python main.py --pcap capture.txt
+
+# Audit dependencies and run static analysis
+python main.py --deps .
+python main.py --sast src/
+
+# Refactoring advice
+python main.py --refactor myapp.py
+
+# Export the latest report (or a file) to md/html/pdf
+python main.py --export latest --formats md,html,pdf
+
+# Index a project into the knowledge base
+python main.py --index .
+
+# Watch a log file for new threats
+python main.py --monitor /var/log/auth.log --interval 10
+
+# Local web dashboard
+python main.py --serve --port 8000
 ```
 
 ### CLI Commands
@@ -106,16 +133,30 @@ python main.py --review-code myapp.py
 | `tools` | List available tools |
 | `analyze <file>` | Analyze a log file for threats |
 | `nmap <file>` | Parse nmap scan output |
+| `pcap <file>` | Analyze a tshark/Wireshark text export |
 | `vuln <cve/name>` | Explain a CVE or vulnerability |
+| `cve <cve> [--live]` | Explain a CVE, optionally via the live API |
 | `passcheck <pass>` | Check password strength |
+| `monitor <file>` | Watch a log file and alert on new threats |
 | `review <file>` | Review code for security issues |
+| `refactor <file>` | Suggest refactoring steps |
 | `generate <lang>` | Generate code template |
 | `tests <file>` | Generate unit tests |
 | `scaffold <name> [type]` | Create a project structure |
+| `deps [dir]` | Audit dependencies for known vulnerabilities |
+| `sast <dir> [engine]` | Run Bandit/Semgrep static analysis |
+| `index [dir]` | Index a project into the knowledge base |
+| `ask <question>` | Ask questions about the indexed project |
+| `remember <text>` | Store a note in vector memory |
+| `recall <query>` | Search vector memory |
+| `export <file\|latest>` | Export a report to md/html/pdf |
 | `read <file>` | Read a file |
 | `run <command>` | Run a whitelisted command |
-| `reset` | Clear conversation context |
+| `reports` | List stored reports |
 | `memory` | Show memory statistics |
+| `serve` | Start the local web dashboard |
+| `voice` | Show voice interface status |
+| `reset` | Clear conversation context |
 | `exit` | Exit the agent |
 
 ### Natural Language
@@ -123,29 +164,30 @@ python main.py --review-code myapp.py
 You can also just chat naturally:
 
 ```
-🤖 You: Can you explain what Log4Shell is and how to fix it?
-🤖 You: Review this Python file for SQL injection vulnerabilities
-🤖 You: Generate a Flask REST API template
-🤖 You: What are the risks of leaving port 445 open?
+You: Can you explain what Log4Shell is and how to fix it?
+You: Review this Python file for SQL injection vulnerabilities
+You: Generate a Flask REST API template
+You: What are the risks of leaving port 445 open?
 ```
 
 ---
 
-## 🏗 Architecture
+## Architecture
 
 ```
-[CLI Interface]
-      │
-      ▼
+[CLI Interface]  [Web Dashboard]
+       │                │
+       ▼                ▼
 [Agent Brain (LLM via Ollama)]
-      │
-      ▼
+       │
+       ▼
 [Tool Controller]
- ┌────┴────┬────────────┐
-[Security] [Dev]    [System]
-   │         │         │
- logs      code     files/
- nmap     review   commands
+ ┌────┴────┬────────────┬───────────┐
+[Security] [Dev]    [System]  [Supply Chain]
+   │         │         │           │
+ logs      code     files/    pip-audit
+ nmap     review   commands  npm audit
+ pcap    refactor              SAST
  CVEs     tests
 ```
 
@@ -158,28 +200,43 @@ hybrid-ai-agent/
 ├── README.md
 │
 ├── agent/
-│   ├── brain.py               # LLM orchestration
+│   ├── brain.py               # LLM orchestration, routing, summarisation
 │   ├── tools.py               # Tool router
-│   ├── memory.py              # SQLite persistence
+│   ├── memory.py              # SQLite persistence (messages, reports, actions)
+│   ├── vector_memory.py       # Semantic memory (FAISS/Chroma/builtin)
+│   ├── knowledge_base.py      # Project indexing and search
+│   ├── reporter.py            # Markdown / HTML / PDF export
+│   ├── monitor.py             # Scheduled log monitoring
+│   ├── alerts.py              # Console / file / webhook notifications
 │   └── system_tools.py        # File & command execution
 │
 ├── security/
 │   ├── log_analyzer.py        # Log threat detection
 │   ├── nmap_parser.py         # Nmap output parsing
-│   ├── vulnerability.py       # CVE/vuln explainer
+│   ├── pcap_parser.py         # Wireshark/tshark export parsing
+│   ├── vulnerability.py       # CVE/vuln explainer (offline + live API)
 │   └── password_checker.py    # Password strength
 │
 ├── dev/
 │   ├── code_review.py         # Static security analysis
 │   ├── code_generator.py      # Code template generation
 │   ├── test_generator.py      # Unit test generation
-│   └── project_scaffold.py    # Project structure creation
+│   ├── project_scaffold.py    # Project structure creation
+│   ├── refactor.py            # Refactoring advisor
+│   ├── dependency_scanner.py  # Dependency auditing
+│   └── sast_scanner.py        # Bandit / Semgrep integration
 │
 ├── ui/
-│   └── cli.py                 # Interactive CLI
+│   ├── cli.py                 # Interactive CLI
+│   └── voice.py               # Optional speech interface
+│
+├── web/
+│   ├── app.py                 # FastAPI dashboard
+│   └── templates/index.html   # Self-contained dashboard UI
 │
 ├── data/
-│   └── memory.db              # SQLite memory (auto-created)
+│   ├── memory.db              # SQLite memory (auto-created)
+│   └── vector_index.json      # Vector memory index (auto-created)
 │
 └── tests/
     └── ...
@@ -187,15 +244,17 @@ hybrid-ai-agent/
 
 ---
 
-## 🛡 Security Design
+## Security Design
 
 The agent is built with security-first principles:
 
 - ❌ **No raw shell execution** — commands are strictly whitelisted
 - ✅ **Confirmation prompts** for destructive or sensitive actions
-- ✅ **Local-only** — no data sent to external APIs
+- ✅ **Local-only** — no data sent to external APIs (live CVE lookups are the only
+  optional exception and are never used unless you ask for them)
 - ✅ **Sandboxed** — no arbitrary code execution from LLM output
 - ✅ **Every action logged** to SQLite memory
+- ✅ **No remote assets** in the dashboard — HTML/CSS/JS are served locally
 
 ### Whitelisted Commands
 
@@ -208,9 +267,19 @@ ALLOWED_COMMANDS = {
 }
 ```
 
+Commands such as `find`, `grep`, `cat` and `env`, as well as any command that
+touches sensitive paths (`/etc/shadow`, `~/.ssh`, `.env`, …), require an
+explicit confirmation before they run:
+
+```
+⚠️  Sensitive command requires approval:
+   cat ~/.ssh/id_rsa
+Proceed? [y/N]
+```
+
 ---
 
-## ⚙ Configuration
+## Configuration
 
 ### Choosing Your Model
 
@@ -237,11 +306,27 @@ python main.py --model codellama
 # Optional .env configuration
 OLLAMA_HOST=http://localhost:11434
 LOG_LEVEL=INFO
+NVD_API_KEY=your-nvd-api-key      # Optional: raises NVD rate limits
 ```
+
+### Optional Extras
+
+The core agent has no heavy dependencies. Install what you need:
+
+```bash
+pip install fastapi uvicorn python-multipart httpx   # Web dashboard (httpx = test client)
+pip install bandit semgrep pip-audit                 # SAST + dependency auditing
+pip install faiss-cpu chromadb                       # Vector memory backends
+pip install sounddevice faster-whisper pyttsx3       # Voice interface
+```
+
+Every optional feature degrades gracefully: without `faiss` the built-in
+vector store is used, without `bandit`/`semgrep` the built-in pattern scanner
+runs, and without `pip-audit` a bundled advisory database is used.
 
 ---
 
-## 🔌 Extending the Agent
+## Extending the Agent
 
 ### Add a New Tool
 
@@ -265,20 +350,52 @@ self._dispatch["my_tool"] = ("my_tool", "analyze")
 ```
 
 3. Update the system prompt in `agent/brain.py` to describe the new tool.
+4. Add a CLI shortcut in `ui/cli.py` and a test in `tests/`.
 
-### Add Vector Memory
+### Vector Memory Backends
 
-Install optional dependencies:
+`agent/vector_memory.py` picks a backend automatically:
 
-```bash
-pip install faiss-cpu sentence-transformers
-```
+| Backend | Selected when | Notes |
+|---------|---------------|-------|
+| `faiss` | `faiss-cpu` installed | Dense vectors, fastest |
+| `chroma` | `chromadb` installed | Persistent collection |
+| `builtin` | always available | TF-IDF style cosine similarity, no dependencies |
 
-Then configure in `agent/memory.py` to use FAISS for semantic search over past interactions.
+Force a backend with `VectorMemory(backend="faiss")`.
 
 ---
 
-## 🧪 Testing
+## Web Dashboard
+
+```bash
+pip install fastapi uvicorn python-multipart
+python main.py --serve
+```
+
+Then open <http://127.0.0.1:8000>. The dashboard offers chat, log upload and
+analysis, code upload and review, CVE lookup, live agent statistics and the
+tool list. Everything is served locally — no CDN or external assets are used.
+
+---
+
+## Make Shortcuts
+
+```bash
+make run                      # start the interactive agent
+make serve                    # start the local web dashboard
+make test                     # run the test suite
+make lint                     # run flake8
+make deps DIR=.               # audit dependencies
+make sast DIR=src             # run Bandit/Semgrep analysis
+make index DIR=.              # index a project into the knowledge base
+make export FORMATS=md,html,pdf
+make monitor LOG=/var/log/auth.log
+```
+
+---
+
+## Testing
 
 ```bash
 # Run all tests
@@ -289,11 +406,17 @@ pytest tests/ --cov=. --cov-report=html
 
 # Run a specific test file
 pytest tests/test_log_analyzer.py -v
+
+# Lint
+flake8 . --max-line-length=120 --extend-ignore=E203,W503
 ```
+
+Tests that need optional extras (web dashboard, vector backends) are skipped
+automatically when those packages are not installed.
 
 ---
 
-## 🗺 Roadmap
+## Roadmap
 
 See [ROADMAP.md](ROADMAP.md) for the full development roadmap.
 
@@ -302,14 +425,11 @@ See [ROADMAP.md](ROADMAP.md) for the full development roadmap.
 - [x] Phase 3: Cybersecurity intelligence modules
 - [x] Phase 4: Software development intelligence
 - [x] Phase 5: Memory + persistence
-- [ ] Phase 6: Web dashboard (FastAPI + React)
-- [ ] Vector memory (FAISS/ChromaDB)
-- [ ] Live CVE API integration
-- [ ] Voice interface
+- [x] Phase 6: Web dashboard, reports, monitoring, alerts, voice
 
 ---
 
-## 🤝 Contributing
+## Contributing
 
 Contributions are welcome! Please read [CONTRIBUTING.md](CONTRIBUTING.md) first.
 
@@ -332,14 +452,16 @@ This tool is intended for:
 
 ---
 
-## 📄 License
+## License
 
 This project is licensed under the MIT License — see [LICENSE](LICENSE) for details.
 
 ---
 
-## 🙏 Acknowledgments
+## Acknowledgments
 
 - [Ollama](https://ollama.com) — local LLM runtime
-- [Meta LLaMA](https://llama.meta.com) — language model
+- [Meta LLaMA](https://llama.meta.gov) — language model
 - [Rich](https://github.com/Textualize/rich) — terminal formatting
+- [FastAPI](https://fastapi.tiangolo.com) — web dashboard framework
+- [NVD](https://nvd.nist.gov) / [CIRCL](https://www.circl.lu) — CVE data sources

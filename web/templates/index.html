@@ -1,0 +1,289 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hybrid AI Agent — Local Dashboard</title>
+<style>
+  :root {
+    --bg: #0f172a;
+    --panel: #111c33;
+    --panel-alt: #16223c;
+    --border: #24334f;
+    --text: #e2e8f0;
+    --muted: #94a3b8;
+    --accent: #38bdf8;
+    --ok: #34d399;
+    --warn: #fbbf24;
+    --bad: #f87171;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.5;
+  }
+  header {
+    padding: 1.25rem 2rem;
+    border-bottom: 1px solid var(--border);
+    background: var(--panel);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 1rem;
+  }
+  header h1 { margin: 0; font-size: 1.25rem; color: var(--accent); }
+  header .meta { color: var(--muted); font-size: .85rem; }
+  main {
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 1.5rem;
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));
+    gap: 1.25rem;
+  }
+  section {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 1rem 1.25rem 1.25rem;
+  }
+  section h2 { margin-top: 0; font-size: 1rem; color: var(--accent); letter-spacing: .02em; }
+  label { display: block; font-size: .8rem; color: var(--muted); margin: .6rem 0 .25rem; }
+  input[type=text], textarea, select {
+    width: 100%;
+    background: var(--panel-alt);
+    border: 1px solid var(--border);
+    color: var(--text);
+    border-radius: 6px;
+    padding: .55rem .7rem;
+    font-family: inherit;
+    font-size: .9rem;
+  }
+  textarea { min-height: 70px; resize: vertical; }
+  button {
+    margin-top: .75rem;
+    background: var(--accent);
+    color: #06283a;
+    border: 0;
+    border-radius: 6px;
+    padding: .5rem 1rem;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  button:hover { filter: brightness(1.08); }
+  button.secondary { background: var(--panel-alt); color: var(--text); border: 1px solid var(--border); }
+  pre.output {
+    margin-top: .75rem;
+    background: #0b1220;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: .8rem;
+    white-space: pre-wrap;
+    word-break: break-word;
+    max-height: 420px;
+    overflow: auto;
+    font-size: .8rem;
+  }
+  .status { font-size: .8rem; color: var(--muted); margin-top: .5rem; min-height: 1.2em; }
+  .ok { color: var(--ok); }
+  .warn { color: var(--warn); }
+  .bad { color: var(--bad); }
+  ul.stats { list-style: none; padding: 0; margin: .5rem 0 0; font-size: .85rem; }
+  ul.stats li { display: flex; justify-content: space-between; border-bottom: 1px dashed var(--border); padding: .3rem 0; }
+</style>
+</head>
+<body>
+<header>
+  <div>
+    <h1>Hybrid AI Agent</h1>
+    <div class="meta">Local & private — everything stays on this machine</div>
+  </div>
+  <div class="meta" id="header-meta">loading…</div>
+</header>
+
+<main>
+  <section>
+    <h2>Chat</h2>
+    <label for="chat-message">Message</label>
+    <textarea id="chat-message" placeholder="Ask about Log4Shell, review a snippet, explain a CVE…"></textarea>
+    <button id="chat-send">Send</button>
+    <div class="status" id="chat-status"></div>
+    <pre class="output" id="chat-output">No messages yet.</pre>
+  </section>
+
+  <section>
+    <h2>Log analysis</h2>
+    <label for="log-file">Upload a log file</label>
+    <input type="file" id="log-file">
+    <button id="log-send">Analyse</button>
+    <div class="status" id="log-status"></div>
+    <pre class="output" id="log-output">Upload a log file to scan it for threats.</pre>
+  </section>
+
+  <section>
+    <h2>Code review</h2>
+    <label for="code-file">Upload a source file</label>
+    <input type="file" id="code-file">
+    <button id="code-send">Review</button>
+    <div class="status" id="code-status"></div>
+    <pre class="output" id="code-output">Upload a source file to review it for security issues.</pre>
+  </section>
+
+  <section>
+    <h2>CVE lookup</h2>
+    <label for="cve-id">CVE identifier</label>
+    <input type="text" id="cve-id" placeholder="CVE-2021-44228">
+    <label for="cve-live" style="display:flex;align-items:center;gap:.4rem;">
+      <input type="checkbox" id="cve-live" style="width:auto;"> Live API lookup
+    </label>
+    <button id="cve-send">Explain</button>
+    <div class="status" id="cve-status"></div>
+    <pre class="output" id="cve-output">Look up a CVE in the local knowledge base or query the live API.</pre>
+  </section>
+
+  <section>
+    <h2>Agent status</h2>
+    <ul class="stats" id="stats-list"><li>loading…</li></ul>
+    <button class="secondary" id="stats-refresh">Refresh</button>
+  </section>
+
+  <section>
+    <h2>Tools</h2>
+    <ul class="stats" id="tools-list"><li>loading…</li></ul>
+  </section>
+</main>
+
+<script>
+const $ = (id) => document.getElementById(id);
+
+function setStatus(id, message, kind) {
+  const element = $(id);
+  element.textContent = message || "";
+  element.className = "status" + (kind ? " " + kind : "");
+}
+
+async function postJSON(url, body) {
+  const response = await fetch(url, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(body)
+  });
+  if (!response.ok) {
+    const detail = await response.text();
+    throw new Error(detail || response.statusText);
+  }
+  return response.json();
+}
+
+async function postFile(url, file) {
+  const form = new FormData();
+  form.append("file", file);
+  const response = await fetch(url, { method: "POST", body: form });
+  if (!response.ok) {
+    const detail = await response.text();
+    throw new Error(detail || response.statusText);
+  }
+  return response.json();
+}
+
+$("chat-send").addEventListener("click", async () => {
+  const message = $("chat-message").value.trim();
+  if (!message) return;
+  setStatus("chat-status", "thinking…", "warn");
+  try {
+    const data = await postJSON("/api/chat", { message });
+    $("chat-output").textContent = data.response;
+    $("chat-message").value = "";
+    setStatus("chat-status", "done", "ok");
+  } catch (error) {
+    setStatus("chat-status", "error: " + error.message, "bad");
+  }
+});
+
+$("log-send").addEventListener("click", async () => {
+  const file = $("log-file").files[0];
+  if (!file) { setStatus("log-status", "choose a file first", "warn"); return; }
+  setStatus("log-status", "analysing…", "warn");
+  try {
+    const data = await postFile("/api/analyze-log", file);
+    $("log-output").textContent = data.report;
+    setStatus("log-status", "done", "ok");
+  } catch (error) {
+    setStatus("log-status", "error: " + error.message, "bad");
+  }
+});
+
+$("code-send").addEventListener("click", async () => {
+  const file = $("code-file").files[0];
+  if (!file) { setStatus("code-status", "choose a file first", "warn"); return; }
+  setStatus("code-status", "reviewing…", "warn");
+  try {
+    const data = await postFile("/api/review-code", file);
+    $("code-output").textContent = data.report;
+    setStatus("code-status", "done", "ok");
+  } catch (error) {
+    setStatus("code-status", "error: " + error.message, "bad");
+  }
+});
+
+$("cve-send").addEventListener("click", async () => {
+  const cve = $("cve-id").value.trim();
+  if (!cve) { setStatus("cve-status", "enter a CVE identifier", "warn"); return; }
+  setStatus("cve-status", "looking up…", "warn");
+  try {
+    const data = await postJSON("/api/cve", { cve, live: $("cve-live").checked });
+    $("cve-output").textContent = data.report;
+    setStatus("cve-status", "done", "ok");
+  } catch (error) {
+    setStatus("cve-status", "error: " + error.message, "bad");
+  }
+});
+
+async function refreshStats() {
+  try {
+    const data = await (await fetch("/api/stats")).json();
+    const list = $("stats-list");
+    list.innerHTML = "";
+    const rows = [["Model", data.model], ["Memory", data.memory_enabled ? "enabled" : "disabled"],
+                  ["Context messages", data.conversation_messages]];
+    if (data.memory) {
+      rows.push(["Stored messages", data.memory.messages]);
+      rows.push(["Reports", data.memory.reports]);
+      rows.push(["Actions", data.memory.actions]);
+    }
+    rows.forEach(([key, value]) => {
+      const item = document.createElement("li");
+      item.innerHTML = "<span>" + key + "</span><span>" + value + "</span>";
+      list.appendChild(item);
+    });
+    $("header-meta").textContent = "model: " + data.model;
+  } catch (error) {
+    $("stats-list").innerHTML = "<li>unavailable</li>";
+  }
+}
+
+async function refreshTools() {
+  try {
+    const data = await (await fetch("/api/tools")).json();
+    const list = $("tools-list");
+    list.innerHTML = "";
+    data.tools.forEach((tool) => {
+      const item = document.createElement("li");
+      item.innerHTML = "<span>" + tool + "</span><span>•</span>";
+      list.appendChild(item);
+    });
+  } catch (error) {
+    $("tools-list").innerHTML = "<li>unavailable</li>";
+  }
+}
+
+$("stats-refresh").addEventListener("click", refreshStats);
+refreshStats();
+refreshTools();
+</script>
+</body>
+</html>

@@ -25,6 +25,8 @@ ENV/
 
 # Data / databases
 data/memory.db
+data/vector_index.json
+data/chroma/
 *.db
 *.sqlite3
 

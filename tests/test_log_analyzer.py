@@ -3,8 +3,6 @@ Tests for security/log_analyzer.py
 """
 
 import pytest
-import os
-import tempfile
 from security.log_analyzer import LogAnalyzer
 
 
@@ -68,3 +66,8 @@ def test_xss_detection(analyzer):
 def test_empty_log(analyzer):
     result = analyzer.analyze_text("")
     assert "empty" in result.lower() or "❌" in result or "⚠" in result
+
+
+def test_analyze_accepts_raw_text(analyzer):
+    result = analyzer.analyze(log_text="Jan 15 sshd: Failed password for root from 10.0.0.9 port 22")
+    assert "SSH Brute Force" in result

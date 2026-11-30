@@ -3,11 +3,10 @@ Nmap Parser - Parse and analyze nmap scan output for security insights.
 """
 
 import re
-from typing import List, Dict, Tuple
+from typing import List, Dict
 from datetime import datetime
 
 
-# Port risk database
 PORT_RISK = {
     21: ("FTP", "HIGH", "Clear-text protocol. Use SFTP instead."),
     22: ("SSH", "LOW", "Secure shell - verify key-based auth is enforced."),
@@ -104,7 +103,6 @@ class NmapParser:
                     "severity": "UNKNOWN",
                     "note": "Unknown service — investigate manually.",
                 })
-        # Sort by severity
         order = {"CRITICAL": 0, "HIGH": 1, "MEDIUM": 2, "LOW": 3, "UNKNOWN": 4}
         risks.sort(key=lambda r: order.get(r["severity"], 5))
         return risks
@@ -112,24 +110,27 @@ class NmapParser:
     def _build_report(self, target: str, ports: List[Dict], os_info: str, risks: List[Dict]) -> str:
         report = []
         report.append("=" * 60)
-        report.append("🗺  NMAP SCAN ANALYSIS REPORT")
+        report.append("NMAP SCAN ANALYSIS REPORT")
         report.append("=" * 60)
-        report.append(f"🎯 Target    : {target}")
-        report.append(f"💻 OS        : {os_info}")
-        report.append(f"🔓 Open Ports: {sum(1 for p in ports if p['state'] == 'open')}")
-        report.append(f"🕐 Analyzed  : {datetime.now().strftime('%Y-%m-%d %H:%M:%S')}")
+        report.append(f"Target    : {target}")
+        report.append(f"OS        : {os_info}")
+        report.append(f"Open Ports: {sum(1 for p in ports if p['state'] == 'open')}")
+        report.append(f"Analyzed  : {datetime.now().strftime('%Y-%m-%d %H:%M:%S')}")
         report.append("")
 
         if not ports:
             report.append("ℹ No open ports found (or output not recognized).")
         else:
-            report.append("📋 OPEN PORTS:")
+            report.append("OPEN PORTS:")
             report.append("-" * 50)
             report.append(f"{'PORT':<10} {'PROTO':<8} {'STATE':<10} {'SERVICE':<15} VERSION")
             report.append("-" * 50)
             for p in ports:
                 if p["state"] == "open":
-                    report.append(f"{p['port']:<10} {p['protocol']:<8} {p['state']:<10} {p['service']:<15} {p['version'][:20]}")
+                    report.append(
+                        f"{p['port']:<10} {p['protocol']:<8} {p['state']:<10} "
+                        f"{p['service']:<15} {p['version'][:20]}"
+                    )
 
         if risks:
             report.append("\n\n🚨 RISK ANALYSIS:")
@@ -140,7 +141,7 @@ class NmapParser:
                 report.append(f"\n{icon} Port {r['port']} — {r['service']} [{sev}]")
                 report.append(f"   ⚠ {r['note']}")
 
-        report.append("\n\n💡 GENERAL RECOMMENDATIONS:")
+        report.append("\n\nGENERAL RECOMMENDATIONS:")
         report.append("-" * 50)
         critical = [r for r in risks if r["severity"] == "CRITICAL"]
         if critical:

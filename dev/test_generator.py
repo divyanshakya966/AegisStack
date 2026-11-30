@@ -32,7 +32,6 @@ class Test{classname}(unittest.TestCase):
 
 {test_methods}
 
-    # --- Edge Cases ---
 
     def test_none_input(self):
         """Test that None input is handled gracefully."""
@@ -58,11 +57,9 @@ if __name__ == "__main__":
 
 PYTHON_METHOD_TEMPLATE = '''    def test_{func_name}_basic(self):
         """Test {func_name} with valid input."""
-        # Arrange
         # TODO: set up input values
         # Act
         # result = {func_name}(input_value)
-        # Assert
         # self.assertEqual(result, expected_value)
         pass
 
@@ -164,8 +161,8 @@ class TestGenerator:
 
         return (
             f"```python\n{test_code}\n```\n\n"
-            f"📋 Functions detected: {', '.join(functions) if functions else 'none (add manually)'}\n"
-            f"💡 Run with: pytest test_{module_name}.py -v"
+            f"Functions detected: {', '.join(functions) if functions else 'none (add manually)'}\n"
+            f"Run with: pytest test_{module_name}.py -v"
         )
 
     def _generate_jest_tests(self, code: str, module_name: str) -> str:
@@ -185,8 +182,8 @@ class TestGenerator:
 
         return (
             f"```javascript\n{test_code}\n```\n\n"
-            f"📋 Functions detected: {func_list}\n"
-            f"💡 Run with: npx jest {module_name}.test.js"
+            f"Functions detected: {func_list}\n"
+            f"Run with: npx jest {module_name}.test.js"
         )
 
     def _generate_generic_tests(self, code: str, language: str, module_name: str) -> str:

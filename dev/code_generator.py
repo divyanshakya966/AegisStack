@@ -104,13 +104,13 @@ class {classname}:
 
     def process(self, data):
         """Main processing method.
-        
+
         Args:
             data: Input data to process
-            
+
         Returns:
             Processed result
-            
+
         Raises:
             ValueError: If data is invalid
         """
@@ -266,14 +266,12 @@ class CodeGenerator:
             available = list(TEMPLATES.keys())
             return f"❌ Language '{language}' not supported.\nAvailable: {', '.join(available)}"
 
-        # Auto-select template
         template_key = template_type.lower()
         if template_key not in lang_templates:
             template_key = list(lang_templates.keys())[0]
 
         template = lang_templates[template_key]
 
-        # Fill in template variables
         classname = "".join(w.capitalize() for w in description.split()[:3]) or "MyClass"
         code = template.format(
             description=description or f"{lang.capitalize()} {template_key} template",
@@ -283,13 +281,13 @@ class CodeGenerator:
 
         return (
             f"```{lang}\n{code}\n```\n\n"
-            f"💡 Template: {lang.capitalize()} / {template_key}\n"
-            f"🗒 Description: {description or '(none)'}\n"
-            f"📝 Remember to replace TODO sections with your logic."
+            f"Template: {lang.capitalize()} / {template_key}\n"
+            f"Description: {description or '(none)'}\n"
+            f"Remember to replace TODO sections with your logic."
         )
 
     def list_templates(self) -> str:
-        lines = ["📋 Available Code Templates:\n"]
+        lines = ["Available Code Templates:\n"]
         for lang, templates in TEMPLATES.items():
             lines.append(f"  {lang.capitalize()}:")
             for name in templates:

@@ -6,11 +6,55 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ---
 
+## [Unreleased]
+
+### Added
+- Environment-driven configuration in `agent/config.py` covering the model,
+  Ollama host, data and report directories, API token, upload limit, rate
+  limit and logging
+- Optional bearer-token authentication for the web dashboard API, compared in
+  constant time
+- Per-client rate limiting and upload size enforcement on the dashboard
+- Security headers on every dashboard response, including a strict
+  Content-Security-Policy, enabled by moving the dashboard CSS and JavaScript
+  out of the template into locally served static assets
+- Structured JSON logging with request identifiers, plus optional file output
+- `GET /ready` readiness probe and `GET /api/version` endpoint
+- Opt-in CORS allowlist via `AEGIS_CORS_ORIGINS`
+- Container image with a non-root user, a health check and a hardened compose
+  profile
+- CI workflows for CodeQL, secret scanning, dependency review and audit,
+  filesystem scanning, SBOM generation, Semgrep, OpenSSF Scorecard,
+  multi-architecture image publishing with cosign signing, and releases with
+  attestation
+- Pre-commit configuration, Dependabot configuration and CODEOWNERS
+- Documentation set under `docs/`: architecture, HTTP API, configuration,
+  deployment, operations, testing, threat model and production readiness
+- `SUPPORT.md`, `VERSIONING.md` and `CODE_OF_CONDUCT.md`
+
+### Changed
+- The dashboard DOM no longer builds markup with `innerHTML`, removing the
+  injection path in the statistics and tool listings
+- The dashboard page now prompts for the API token when authentication is
+  enabled and keeps it in `sessionStorage`
+- `AgentBrain` and `ToolController` take their model, Ollama host and data
+  paths from the resolved configuration
+- `main.py` accepts `--version` and honours the configured bind address
+
+### Security
+- Unhandled dashboard errors return a generic message and a request identifier
+  instead of a traceback
+- API responses are marked `Cache-Control: no-store`
+- Command execution remains restricted to the whitelist, and destructive or
+  sensitive paths still require explicit confirmation
+
+---
+
 ## [1.1.0] — 2026-11-30
 
 ### Added
 - Live CVE lookups against the NVD and CIRCL APIs (optional, offline fallback kept)
--  PCAP/Wireshark text export parser with flow, DNS and plaintext-traffic analysis
+- PCAP/Wireshark text export parser with flow, DNS and plaintext-traffic analysis
 - Report export to Markdown, HTML and PDF (dependency-free PDF writer)
 - Dependency vulnerability scanner (`pip-audit`, `npm audit`, bundled advisory DB)
 - SAST integration for Bandit and Semgrep with a built-in pattern fallback
@@ -18,7 +62,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 - Vector memory with FAISS/ChromaDB backends and a dependency-free fallback
 - Project knowledge base indexing and semantic search over your codebase
 - Automatic summarisation of long conversations
--  Scheduled log monitoring with console, file and webhook alerting
+- Scheduled log monitoring with console, file and webhook alerting
 - Local web dashboard (FastAPI) with chat, log upload and code review
 - Optional voice interface (Whisper STT + TTS)
 

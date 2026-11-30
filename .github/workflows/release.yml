@@ -1,0 +1,102 @@
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Tag to release"
+        required: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  release:
+    name: Publish the release
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: write
+      id-token: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Resolve the version
+        id: version
+        run: |
+          tag="${{ inputs.tag || github.ref_name }}"
+          echo "tag=${tag}" >> "$GITHUB_OUTPUT"
+          echo "version=${tag#v}" >> "$GITHUB_OUTPUT"
+
+      - name: Verify the tag matches the package version
+        run: |
+          set -euo pipefail
+          expected="${{ steps.version.outputs.version }}"
+          actual="$(grep -oP 'version\s*=\s*"\K[0-9.]+' agent/config.py | head -1)"
+          if [ "$expected" != "$actual" ]; then
+            echo "tag $expected does not match agent/config.py version $actual" >&2
+            exit 1
+          fi
+
+      - name: Run the test suite
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: |
+            requirements.txt
+            requirements-dev.txt
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt -r requirements-dev.txt
+          pip install fastapi uvicorn python-multipart
+
+      - name: Verify the release
+        run: pytest tests/ -q --cov=. --cov-fail-under=70
+
+      - name: Generate the release SBOM
+        uses: anchore/sbom-action@v0
+        with:
+          path: .
+          format: spdx-json
+          output-file: sbom.spdx.json
+
+      - name: Build the release notes
+        run: |
+          {
+            echo "## Hybrid AI Agent ${{ steps.version.outputs.version }}"
+            echo
+            echo "Container image: \`ghcr.io/${{ github.repository }}:${{ steps.version.outputs.version }}\`"
+            echo
+            echo "### Changes"
+            echo
+            git log --pretty="- %s (%h)" "${{ steps.version.outputs.tag }}"..HEAD || true
+          } > RELEASE_NOTES.md
+
+      - name: Publish the GitHub release
+        uses: softprops/action-gh-release@v2
+        with:
+          name: ${{ steps.version.outputs.tag }}
+          tag_name: ${{ steps.version.outputs.tag }}
+          body_path: RELEASE_NOTES.md
+          draft: false
+          prerelease: ${{ contains(steps.version.outputs.tag, '-') }}
+          files: |
+            sbom.spdx.json
+
+      - name: Attest the release with cosign
+        uses: sigstore/cosign-installer@v3
+
+      - name: Sign the release tag
+        run: |
+          cosign sign --yes "git+file://${GITHUB_WORKSPACE}@${GITHUB_REF_NAME}"

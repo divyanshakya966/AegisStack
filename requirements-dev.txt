@@ -1,0 +1,9 @@
+# Test and lint tooling
+pytest>=7.4.0
+pytest-cov>=4.1.0
+flake8>=6.1.0
+black>=23.0.0
+pre-commit>=3.6.0
+
+# Test client for the web dashboard tests
+httpx>=0.27.0

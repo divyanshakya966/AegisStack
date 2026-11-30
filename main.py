@@ -5,10 +5,14 @@ A local DevSecOps AI assistant for cybersecurity and software development.
 """
 
 import argparse
+import logging
 import sys
 
 from agent.brain import AgentBrain
+from agent.config import configure_logging, get_config
 from ui.cli import CLI
+
+VERSION = "1.1.0"
 
 
 def parse_args():
@@ -32,7 +36,7 @@ Examples:
   python main.py --serve                # Local web dashboard
         """
     )
-    parser.add_argument("--model", default="llama3", help="Ollama model to use (default: llama3)")
+    parser.add_argument("--model", default=None, help="Ollama model to use (default: llama3 or AEGIS_MODEL)")
     parser.add_argument("--analyze-log", metavar="FILE", help="Analyze a log file directly")
     parser.add_argument("--review-code", metavar="FILE", help="Review a code file directly")
     parser.add_argument("--refactor", metavar="FILE", help="Suggest refactoring steps for a file")
@@ -47,10 +51,11 @@ Examples:
     parser.add_argument("--monitor", metavar="FILE", help="Watch a log file for new threats")
     parser.add_argument("--interval", type=int, default=5, help="Monitor poll interval in seconds")
     parser.add_argument("--serve", action="store_true", help="Start the local web dashboard")
-    parser.add_argument("--host", default="127.0.0.1", help="Dashboard host (default: 127.0.0.1)")
-    parser.add_argument("--port", type=int, default=8000, help="Dashboard port (default: 8000)")
+    parser.add_argument("--host", default=None, help="Dashboard host (default: 127.0.0.1 or AEGIS_HOST)")
+    parser.add_argument("--port", type=int, default=None, help="Dashboard port (default: 8000 or AEGIS_PORT)")
     parser.add_argument("--no-memory", action="store_true", help="Disable persistent memory")
     parser.add_argument("--verbose", action="store_true", help="Enable verbose output")
+    parser.add_argument("--version", action="version", version=f"hybrid-ai-agent {VERSION}")
     return parser.parse_args()
 
 
@@ -135,14 +140,25 @@ def run_one_shot(args, brain):
 
 def main():
     args = parse_args()
+    config = get_config()
+    if args.model:
+        config.model = args.model
+    if args.host:
+        config.host = args.host
+    if args.port:
+        config.port = args.port
+    configure_logging(config)
+    logging.getLogger("aegis").info(
+        "starting hybrid-ai-agent %s", VERSION, extra={"event": "startup", "model": config.model}
+    )
 
-    brain = AgentBrain(model=args.model, use_memory=not args.no_memory, verbose=args.verbose)
+    brain = AgentBrain(model=config.model, use_memory=not args.no_memory, verbose=args.verbose)
 
     if args.serve:
         try:
             from web.app import serve
 
-            serve(brain=brain, host=args.host, port=args.port)
+            serve(brain=brain, host=config.host, port=config.port, config=config)
         except RuntimeError as e:
             print(str(e))
             sys.exit(1)

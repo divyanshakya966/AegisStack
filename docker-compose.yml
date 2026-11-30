@@ -1,0 +1,50 @@
+services:
+  aegis:
+    build:
+      context: .
+      args:
+        APP_VERSION: "1.1.0"
+    image: ghcr.io/divyanshakya966/devsecops-ai-agent:1.1.0
+    container_name: aegisstack
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:8000:8000"
+    environment:
+      AEGIS_MODEL: "llama3"
+      AEGIS_HOST: "0.0.0.0"
+      AEGIS_PORT: "8000"
+      AEGIS_DATA_DIR: "/app/data"
+      AEGIS_REPORTS_DIR: "/app/reports"
+      AEGIS_API_TOKEN: "${AEGIS_API_TOKEN:?set AEGIS_API_TOKEN in your .env file}"
+      AEGIS_MAX_UPLOAD_BYTES: "5242880"
+      AEGIS_RATE_LIMIT_PER_MINUTE: "60"
+      LOG_LEVEL: "INFO"
+      AEGIS_LOG_FORMAT: "json"
+      OLLAMA_HOST: "http://host.docker.internal:11434"
+    volumes:
+      - aegis-data:/app/data
+      - aegis-reports:/app/reports
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    read_only: true
+    tmpfs:
+      - /tmp:size=64m,mode=1777
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=3).status == 200 else 1)"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+    deploy:
+      resources:
+        limits:
+          cpus: "2.0"
+          memory: 2G
+
+volumes:
+  aegis-data:
+  aegis-reports:

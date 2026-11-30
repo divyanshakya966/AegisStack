@@ -1,155 +1,131 @@
-# Hybrid AI Agent
+# AegisStack — Hybrid AI Agent
 
-> A **local, private** DevSecOps AI assistant for cybersecurity analysis and software development — powered by Ollama and local LLMs.
+> A local, private DevSecOps AI assistant for cybersecurity analysis and software development, powered by Ollama and local models.
 
-![Python](https://img.shields.io/badge/Python-3.10+-blue?logo=python)
-![License](https://img.shields.io/badge/License-MIT-green)
-![Status](https://img.shields.io/badge/Status-Active-brightgreen)
-![Ollama](https://img.shields.io/badge/Powered%20by-Ollama-orange)
-
----
-
-## What Is This?
-
-The Hybrid AI Agent is a local command-line AI assistant that combines:
-
-- **Cybersecurity intelligence** — log analysis, nmap parsing, PCAP analysis, CVE explanations, password checking
-- **Software development assistance** — code generation, code review, test generation, refactoring advice, project scaffolding
-- **Supply chain security** — dependency audits and SAST (Bandit/Semgrep) integration
-- **System automation** — safe file reading, whitelisted command execution, scheduled log monitoring
-- **Persistent memory** — SQLite conversations plus vector memory and a searchable project knowledge base
-
-Everything runs **100% locally**. No data leaves your machine.
+[![CI](https://github.com/divyanshakya966/DevSecOps-AI-Agent/actions/workflows/ci.yml/badge.svg)](https://github.com/divyanshakya966/DevSecOps-AI-Agent/actions/workflows/ci.yml)
+[![CodeQL](https://github.com/divyanshakya966/DevSecOps-AI-Agent/actions/workflows/codeql.yml/badge.svg)](https://github.com/divyanshakya966/DevSecOps-AI-Agent/actions/workflows/codeql.yml)
+[![Security](https://github.com/divyanshakya966/DevSecOps-AI-Agent/actions/workflows/security.yml/badge.svg)](https://github.com/divyanshakya966/DevSecOps-AI-Agent/actions/workflows/security.yml)
+[![Python](https://img.shields.io/badge/Python-3.10%2B-blue?logo=python)](https://www.python.org/)
+[![License](https://img.shields.io/badge/License-MIT-green)](LICENSE)
+[![Ollama](https://img.shields.io/badge/Powered%20by-Ollama-orange)](https://ollama.com)
+[![Container](https://img.shields.io/badge/Container-ghcr.io-informational)](https://github.com/divyanshakya966/DevSecOps-AI-Agent/pkgs/container/devsecops-ai-agent)
 
 ---
 
-## Demo
+## Table of Contents
 
-```
-You: analyze /var/log/auth.log
-
-Agent:
-============================================================
-SECURITY LOG ANALYSIS REPORT
-============================================================
-Source : /var/log/auth.log
-Lines  : 2,847
-Time   : 2025-01-15 14:22:31
-
-🚨 THREATS FOUND (2 categories):
-----------------------------------------
-🟠 SSH Brute Force [HIGH] — 134 occurrence(s)
-   Line 412: Jan 15 14:01:22 sshd[1234]: Failed password for root from 192.168.1.100
-   ...
-```
+- [Overview](#overview)
+- [Capabilities](#capabilities)
+- [Quick Start](#quick-start)
+- [Usage](#usage)
+- [Container](#container)
+- [Security Model](#security-model)
+- [Configuration](#configuration)
+- [Extending](#extending)
+- [Development and CI](#development-and-ci)
+- [Documentation](#documentation)
+- [Production Readiness](#production-readiness)
+- [Contributing](#contributing)
+- [License](#license)
 
 ---
+
+## Overview
+
+AegisStack routes natural-language requests from a terminal or an HTTP client
+to a fixed catalogue of security and development tools, and records every action
+it performs so the work can be audited afterwards.
+
+The design constraints are deliberate:
+
+- **Local-first.** Inference runs on Ollama on your host. No cloud model
+  provider is contacted.
+- **No arbitrary code execution.** The model can request one of a fixed set of
+  tools. Its arguments are data, never code.
+- **Auditable.** Every tool invocation is written to SQLite with its
+  parameters and result.
+- **Small dependency surface.** The core agent needs only `requests` and
+  `rich`. Every heavier tool is an optional extra with a built-in fallback.
+
+## Capabilities
+
+| Area | Capabilities |
+|------|--------------|
+| Cybersecurity | Log threat detection, nmap parsing, PCAP text export analysis, offline and live CVE explanation, password strength scoring |
+| Software development | Multi-language static code review, code and test generation, project scaffolding, refactoring advice |
+| Supply chain | Dependency auditing (`pip-audit`, `npm audit`, bundled advisory database), SAST (Bandit, Semgrep, built-in patterns) |
+| Automation | Safe file reading, whitelisted command execution with confirmation gates, scheduled log monitoring, console/file/webhook alerting |
+| Memory | SQLite conversations and audit trail, vector memory with FAISS, ChromaDB or a dependency-free fallback, searchable project knowledge base |
+| Interfaces | Interactive CLI, one-shot CLI modes, local FastAPI dashboard, optional voice interface |
+| Reporting | Markdown, HTML and dependency-free PDF export, plus an OpenAPI-documented HTTP API |
 
 ## Quick Start
 
 ### Prerequisites
 
-- Python 3.10+
-- [Ollama](https://ollama.com) installed and running
-- At least one model pulled (e.g., `ollama pull llama3`)
+- Python 3.10 or newer
+- [Ollama](https://ollama.com) running locally, with at least one model pulled
+  (optional: the one-shot modes work without a model)
 
 ### Installation
 
 ```bash
-# 1. Clone the repository
 git clone https://github.com/divyanshakya966/DevSecOps-AI-Agent.git
-cd hybrid-ai-agent
+cd DevSecOps-AI-Agent
 
-# 2. Create virtual environment
-python -m venv venv
-source venv/bin/activate  # Windows: venv\Scripts\activate
-
-# 3. Install dependencies
+python3 -m venv venv
+source venv/bin/activate            # Windows: venv\Scripts\activate
+pip install --upgrade pip
 pip install -r requirements.txt
 
-# 4. Start Ollama (in another terminal)
-ollama serve
-
-# 5. Pull a model
-ollama pull llama3
-
-# 6. Run the agent
+ollama pull llama3                  # optional, for natural-language routing
 python main.py
 ```
 
----
+Verify:
+
+```bash
+python main.py --version
+python main.py --analyze-log /var/log/auth.log
+python -m pytest tests/ -q
+```
 
 ## Usage
 
-### Interactive Mode
+### Interactive mode
 
 ```bash
-python main.py                    # Default (llama3)
-python main.py --model codellama  # Use codellama for better code tasks
-python main.py --no-memory        # Disable persistent memory
-python main.py --verbose          # Debug mode
+python main.py                     # default model
+python main.py --model codellama   # better for code tasks
+python main.py --no-memory         # disable persistence
+python main.py --verbose           # debug output
 ```
 
-### One-Shot Commands
-
-```bash
-# Analyze a log file directly
-python main.py --analyze-log /var/log/auth.log
-
-# Review a code file
-python main.py --review-code myapp.py
-
-# Explain a CVE (add --live for the NVD/CIRCL API)
-python main.py --cve CVE-2021-44228 --live
-
-# Analyse a Wireshark/tshark text export
-python main.py --pcap capture.txt
-
-# Audit dependencies and run static analysis
-python main.py --deps .
-python main.py --sast src/
-
-# Refactoring advice
-python main.py --refactor myapp.py
-
-# Export the latest report (or a file) to md/html/pdf
-python main.py --export latest --formats md,html,pdf
-
-# Index a project into the knowledge base
-python main.py --index .
-
-# Watch a log file for new threats
-python main.py --monitor /var/log/auth.log --interval 10
-
-# Local web dashboard
-python main.py --serve --port 8000
-```
-
-### CLI Commands
+Type `help` inside the session for the command list.
 
 | Command | Description |
 |---------|-------------|
 | `help` | Show all commands |
 | `tools` | List available tools |
-| `analyze <file>` | Analyze a log file for threats |
+| `analyze <file>` | Analyse a log file for threats |
 | `nmap <file>` | Parse nmap scan output |
-| `pcap <file>` | Analyze a tshark/Wireshark text export |
+| `pcap <file>` | Analyse a tshark/Wireshark text export |
 | `vuln <cve/name>` | Explain a CVE or vulnerability |
 | `cve <cve> [--live]` | Explain a CVE, optionally via the live API |
 | `passcheck <pass>` | Check password strength |
 | `monitor <file>` | Watch a log file and alert on new threats |
 | `review <file>` | Review code for security issues |
 | `refactor <file>` | Suggest refactoring steps |
-| `generate <lang>` | Generate code template |
+| `generate <lang>` | Generate a code template |
 | `tests <file>` | Generate unit tests |
 | `scaffold <name> [type]` | Create a project structure |
 | `deps [dir]` | Audit dependencies for known vulnerabilities |
-| `sast <dir> [engine]` | Run Bandit/Semgrep static analysis |
+| `sast <dir> [engine]` | Run Bandit or Semgrep static analysis |
 | `index [dir]` | Index a project into the knowledge base |
 | `ask <question>` | Ask questions about the indexed project |
 | `remember <text>` | Store a note in vector memory |
 | `recall <query>` | Search vector memory |
-| `export <file\|latest>` | Export a report to md/html/pdf |
+| `export <file\|latest>` | Export a report to md, html or pdf |
 | `read <file>` | Read a file |
 | `run <command>` | Run a whitelisted command |
 | `reports` | List stored reports |
@@ -159,9 +135,26 @@ python main.py --serve --port 8000
 | `reset` | Clear conversation context |
 | `exit` | Exit the agent |
 
-### Natural Language
+### One-shot modes
 
-You can also just chat naturally:
+These bypass the model entirely, so they are deterministic and suitable for
+scripting and CI.
+
+```bash
+python main.py --analyze-log /var/log/auth.log
+python main.py --review-code myapp.py
+python main.py --refactor myapp.py
+python main.py --cve CVE-2021-44228 --live
+python main.py --pcap capture.txt
+python main.py --deps .
+python main.py --sast src/
+python main.py --index .
+python main.py --export latest --formats md,html,pdf
+python main.py --monitor /var/log/auth.log --interval 10
+python main.py --serve --port 8000
+```
+
+### Natural language
 
 ```
 You: Can you explain what Log4Shell is and how to fix it?
@@ -170,93 +163,54 @@ You: Generate a Flask REST API template
 You: What are the risks of leaving port 445 open?
 ```
 
----
+### Web dashboard
 
-## Architecture
-
-```
-[CLI Interface]  [Web Dashboard]
-       │                │
-       ▼                ▼
-[Agent Brain (LLM via Ollama)]
-       │
-       ▼
-[Tool Controller]
- ┌────┴────┬────────────┬───────────┐
-[Security] [Dev]    [System]  [Supply Chain]
-   │         │         │           │
- logs      code     files/    pip-audit
- nmap     review   commands  npm audit
- pcap    refactor              SAST
- CVEs     tests
+```bash
+pip install fastapi uvicorn python-multipart
+export AEGIS_API_TOKEN="$(openssl rand -hex 32)"   # optional on localhost
+python main.py --serve
 ```
 
-### Project Structure
+Open <http://127.0.0.1:8000>. The dashboard provides chat, log upload and
+analysis, code upload and review, CVE lookup, live agent statistics and the
+tool list. All assets are served locally; there are no CDN requests. The full
+API reference is in [docs/API.md](docs/API.md).
 
-```
-hybrid-ai-agent/
-├── main.py                    # Entry point
-├── requirements.txt
-├── README.md
-│
-├── agent/
-│   ├── brain.py               # LLM orchestration, routing, summarisation
-│   ├── tools.py               # Tool router
-│   ├── memory.py              # SQLite persistence (messages, reports, actions)
-│   ├── vector_memory.py       # Semantic memory (FAISS/Chroma/builtin)
-│   ├── knowledge_base.py      # Project indexing and search
-│   ├── reporter.py            # Markdown / HTML / PDF export
-│   ├── monitor.py             # Scheduled log monitoring
-│   ├── alerts.py              # Console / file / webhook notifications
-│   └── system_tools.py        # File & command execution
-│
-├── security/
-│   ├── log_analyzer.py        # Log threat detection
-│   ├── nmap_parser.py         # Nmap output parsing
-│   ├── pcap_parser.py         # Wireshark/tshark export parsing
-│   ├── vulnerability.py       # CVE/vuln explainer (offline + live API)
-│   └── password_checker.py    # Password strength
-│
-├── dev/
-│   ├── code_review.py         # Static security analysis
-│   ├── code_generator.py      # Code template generation
-│   ├── test_generator.py      # Unit test generation
-│   ├── project_scaffold.py    # Project structure creation
-│   ├── refactor.py            # Refactoring advisor
-│   ├── dependency_scanner.py  # Dependency auditing
-│   └── sast_scanner.py        # Bandit / Semgrep integration
-│
-├── ui/
-│   ├── cli.py                 # Interactive CLI
-│   └── voice.py               # Optional speech interface
-│
-├── web/
-│   ├── app.py                 # FastAPI dashboard
-│   └── templates/index.html   # Self-contained dashboard UI
-│
-├── data/
-│   ├── memory.db              # SQLite memory (auto-created)
-│   └── vector_index.json      # Vector memory index (auto-created)
-│
-└── tests/
-    └── ...
+## Container
+
+```bash
+docker build -t aegisstack:1.1.0 .
+
+docker run --rm -p 127.0.0.1:8000:8000 \
+  -e AEGIS_API_TOKEN="$(openssl rand -hex 32)" \
+  -v aegis-data:/app/data -v aegis-reports:/app/reports \
+  aegisstack:1.1.0
 ```
 
----
+The image runs as a non-root user, ships no model weights, exposes a health
+check and is scanned and signed in CI. `docker-compose.yml` adds a read-only
+root filesystem, dropped capabilities and resource limits. See
+[docs/DEPLOYMENT.md](docs/DEPLOYMENT.md).
 
-## Security Design
+## Security Model
 
-The agent is built with security-first principles:
+Implemented controls:
 
-- ❌ **No raw shell execution** — commands are strictly whitelisted
-- ✅ **Confirmation prompts** for destructive or sensitive actions
-- ✅ **Local-only** — no data sent to external APIs (live CVE lookups are the only
-  optional exception and are never used unless you ask for them)
-- ✅ **Sandboxed** — no arbitrary code execution from LLM output
-- ✅ **Every action logged** to SQLite memory
-- ✅ **No remote assets** in the dashboard — HTML/CSS/JS are served locally
+- Command execution against a fixed whitelist with shell metacharacters blocked.
+- Explicit human confirmation for sensitive commands and sensitive paths.
+- A closed tool vocabulary; unknown tool names from the model are rejected.
+- Optional bearer-token authentication on the dashboard API, compared in
+  constant time.
+- Per-client rate limiting and upload size limits.
+- A strict Content-Security-Policy plus the standard hardening headers, with no
+  third-party assets.
+- Generic error responses; stack traces are logged, never returned.
+- An audit trail of every tool invocation, with structured JSON logs and
+  request identifiers.
+- Outbound vulnerability lookups are opt-in per request.
 
-### Whitelisted Commands
+The full analysis, including accepted risks, is in
+[docs/THREAT_MODEL.md](docs/THREAT_MODEL.md).
 
 ```python
 ALLOWED_COMMANDS = {
@@ -267,210 +221,166 @@ ALLOWED_COMMANDS = {
 }
 ```
 
-Commands such as `find`, `grep`, `cat` and `env`, as well as any command that
-touches sensitive paths (`/etc/shadow`, `~/.ssh`, `.env`, …), require an
-explicit confirmation before they run:
+Commands such as `find`, `grep`, `cat` and `env`, and any command touching a
+sensitive path (`/etc/shadow`, `~/.ssh`, `.env`), require approval:
 
-```
+```text
 ⚠️  Sensitive command requires approval:
    cat ~/.ssh/id_rsa
 Proceed? [y/N]
 ```
 
----
-
 ## Configuration
 
-### Choosing Your Model
+Every setting is environment-driven. The full reference is in
+[docs/CONFIGURATION.md](docs/CONFIGURATION.md).
 
-| Model | Best For | RAM Required |
-|-------|----------|-------------|
-| `llama3` | General purpose | ~8 GB |
-| `codellama` | Code generation & review | ~8 GB |
-| `mistral` | Fast, general purpose | ~4 GB |
-| `llama3:70b` | Best quality | ~40 GB |
+| Variable | Default | Purpose |
+|----------|---------|---------|
+| `AEGIS_MODEL` | `llama3` | Model passed to Ollama |
+| `OLLAMA_HOST` | `http://localhost:11434` | Ollama base URL |
+| `AEGIS_DATA_DIR` | `<project>/data` | SQLite database and vector index |
+| `AEGIS_REPORTS_DIR` | `<cwd>/reports` | Exported reports |
+| `AEGIS_API_TOKEN` | unset | Enables bearer-token authentication |
+| `AEGIS_HOST` / `AEGIS_PORT` | `127.0.0.1` / `8000` | Dashboard bind address |
+| `AEGIS_CORS_ORIGINS` | unset | Comma-separated origin allowlist |
+| `AEGIS_MAX_UPLOAD_BYTES` | `5242880` | Upload size limit |
+| `AEGIS_RATE_LIMIT_PER_MINUTE` | `60` | Per-client request budget |
+| `LOG_LEVEL` | `INFO` | Log level |
+| `AEGIS_LOG_FORMAT` | `json` | `json` or `text` |
+| `AEGIS_LOG_FILE` | unset | Additional log file |
 
-```bash
-# Pull models
-ollama pull llama3
-ollama pull codellama
-ollama pull mistral
-
-# Use a specific model
-python main.py --model codellama
-```
-
-### Environment Variables
-
-```bash
-# Optional .env configuration
-OLLAMA_HOST=http://localhost:11434
-LOG_LEVEL=INFO
-NVD_API_KEY=your-nvd-api-key      # Optional: raises NVD rate limits
-```
-
-### Optional Extras
-
-The core agent has no heavy dependencies. Install what you need:
+### Optional extras
 
 ```bash
-pip install fastapi uvicorn python-multipart httpx   # Web dashboard (httpx = test client)
-pip install bandit semgrep pip-audit                 # SAST + dependency auditing
-pip install faiss-cpu chromadb                       # Vector memory backends
-pip install sounddevice faster-whisper pyttsx3       # Voice interface
+pip install fastapi uvicorn python-multipart httpx   # dashboard (httpx = test client)
+pip install bandit semgrep pip-audit                 # SAST and dependency auditing
+pip install faiss-cpu chromadb                       # vector memory backends
+pip install sounddevice faster-whisper pyttsx3       # voice interface
 ```
 
-Every optional feature degrades gracefully: without `faiss` the built-in
-vector store is used, without `bandit`/`semgrep` the built-in pattern scanner
-runs, and without `pip-audit` a bundled advisory database is used.
+Each extra degrades gracefully: without `faiss` the built-in vector store is
+used, without `bandit` or `semgrep` the built-in pattern scanner runs, and
+without `pip-audit` a bundled advisory database is used.
 
----
+### Model selection
 
-## Extending the Agent
+| Model | Best for | RAM required |
+|-------|----------|--------------|
+| `llama3` | General purpose | about 8 GB |
+| `codellama` | Code generation and review | about 8 GB |
+| `mistral` | Fast, general purpose | about 4 GB |
+| `llama3:70b` | Highest quality | about 40 GB |
 
-### Add a New Tool
+## Extending
 
-1. Create your tool module:
+### Add a tool
 
-```python
-# security/my_tool.py
-class MyTool:
-    def analyze(self, input: str) -> str:
-        return f"Result: {input}"
-```
+1. Implement the analysis logic in `security/`, `dev/` or `agent/`.
+2. Register the instance in `ToolController.__init__`.
+3. Add the dispatch entry in `ToolController._dispatch`:
 
-2. Register it in `agent/tools.py`:
+   ```python
+   self._dispatch["my_tool"] = ("my_tool", "analyze")
+   ```
 
-```python
-from security.my_tool import MyTool
+4. Add a CLI shortcut in `ui/cli.py`, list the tool in `REPORT_TOOLS` in
+   `agent/brain.py` if it returns a report, and add tests.
 
-# In __init__:
-self.tools["my_tool"] = MyTool()
-self._dispatch["my_tool"] = ("my_tool", "analyze")
-```
+The tool list sent to the model is generated from the dispatch table, so no
+prompt change is required.
 
-3. Update the system prompt in `agent/brain.py` to describe the new tool.
-4. Add a CLI shortcut in `ui/cli.py` and a test in `tests/`.
-
-### Vector Memory Backends
-
-`agent/vector_memory.py` picks a backend automatically:
+### Vector memory backends
 
 | Backend | Selected when | Notes |
 |---------|---------------|-------|
 | `faiss` | `faiss-cpu` installed | Dense vectors, fastest |
 | `chroma` | `chromadb` installed | Persistent collection |
-| `builtin` | always available | TF-IDF style cosine similarity, no dependencies |
+| `builtin` | always available | Cosine similarity in pure Python, no dependencies |
 
-Force a backend with `VectorMemory(backend="faiss")`.
+Force one with `VectorMemory(backend="faiss")`.
 
----
-
-## Web Dashboard
+## Development and CI
 
 ```bash
-pip install fastapi uvicorn python-multipart
-python main.py --serve
-```
+pip install -r requirements-dev.txt
+pre-commit install
 
-Then open <http://127.0.0.1:8000>. The dashboard offers chat, log upload and
-analysis, code upload and review, CVE lookup, live agent statistics and the
-tool list. Everything is served locally — no CDN or external assets are used.
-
----
-
-## Make Shortcuts
-
-```bash
-make run                      # start the interactive agent
-make serve                    # start the local web dashboard
-make test                     # run the test suite
-make lint                     # run flake8
-make deps DIR=.               # audit dependencies
-make sast DIR=src             # run Bandit/Semgrep analysis
-make index DIR=.              # index a project into the knowledge base
-make export FORMATS=md,html,pdf
-make monitor LOG=/var/log/auth.log
-```
-
----
-
-## Testing
-
-```bash
-# Run all tests
-pytest tests/ -v
-
-# Run with coverage
-pytest tests/ --cov=. --cov-report=html
-
-# Run a specific test file
-pytest tests/test_log_analyzer.py -v
-
-# Lint
+pytest tests/ -v --cov=. --cov-report=term-missing
 flake8 . --max-line-length=120 --extend-ignore=E203,W503
 ```
 
-Tests that need optional extras (web dashboard, vector backends) are skipped
-automatically when those packages are not installed.
+| Workflow | Purpose |
+|----------|---------|
+| `ci.yml` | Lint, tests on Python 3.10 to 3.13 across Linux, macOS and Windows, end-to-end CLI and dashboard smoke test, container build and Trivy scan |
+| `codeql.yml` | CodeQL analysis for Python, weekly |
+| `security.yml` | Secret scanning, dependency review and audit, filesystem scan, SBOM, Semgrep, OpenSSF Scorecard |
+| `container.yml` | Multi-architecture image build, scan, push to GHCR, cosign signing |
+| `release.yml` | Version verification, tests, SBOM, GitHub release, attestation |
 
----
+The pipeline enforces a coverage floor of 70 percent. Current coverage is 72
+percent across 214 passing tests. Details are in [docs/TESTING.md](docs/TESTING.md).
 
-## Development Status
+## Documentation
 
-All planned capabilities are implemented and covered by the test suite:
+| Document | Contents |
+|----------|----------|
+| [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | Components, data flows, trust boundaries, design decisions, extension points |
+| [docs/API.md](docs/API.md) | HTTP API reference with authentication, limits and examples |
+| [docs/CONFIGURATION.md](docs/CONFIGURATION.md) | Every environment variable and directory layout |
+| [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) | Local, container, reverse proxy and systemd deployment, hardening checklist |
+| [docs/OPERATIONS.md](docs/OPERATIONS.md) | Observability, health probes, backup and restore, audit trail, troubleshooting |
+| [docs/TESTING.md](docs/TESTING.md) | Test strategy, coverage, writing tests, CI pipeline |
+| [docs/THREAT_MODEL.md](docs/THREAT_MODEL.md) | Assets, boundaries, STRIDE analysis, abuse cases, accepted risks |
+| [docs/READINESS.md](docs/READINESS.md) | Honest assessment of what is and is not production ready |
+| [SECURITY.md](SECURITY.md) | Vulnerability disclosure policy |
+| [CONTRIBUTING.md](CONTRIBUTING.md) | Development workflow, commit conventions, review process |
+| [CHANGELOG.md](CHANGELOG.md) | Release history |
+| [VERSIONING.md](VERSIONING.md) | Versioning and support policy |
+| [SUPPORT.md](SUPPORT.md) | Where to get help and how to report issues |
 
-- [x] Phase 1: Core agent + LLM integration
-- [x] Phase 2: Tool system (security + dev + system)
-- [x] Phase 3: Cybersecurity intelligence modules
-- [x] Phase 4: Software development intelligence
-- [x] Phase 5: Memory + persistence
-- [x] Phase 6: Web dashboard, reports, monitoring, alerts, voice
+## Production Readiness
 
-### Future Ideas
+This project is a production-quality engineering tool, not a certified
+security product. It is well suited to an analyst workstation, a CI pipeline
+and an internal assistant behind a reverse proxy. It is **not** a SIEM
+collector, a certified vulnerability scanner or a SOAR platform, and it does
+not provide multi-tenancy, high availability or compliance evidence.
 
-- Docker containerization
-- Multi-agent coordination
-- Integration with threat intelligence feeds (Shodan, VirusTotal)
-- Git repository security scanning
-- Kubernetes/cloud security checks
-- Real-time log tailing with streaming analysis
-
----
+The detailed assessment, including what would be required to close each gap,
+is in [docs/READINESS.md](docs/READINESS.md).
 
 ## Contributing
 
-Contributions are welcome! Please read [CONTRIBUTING.md](CONTRIBUTING.md) first.
+Contributions are welcome. Please read [CONTRIBUTING.md](CONTRIBUTING.md) and
+[CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md) first.
 
-1. Fork the repository
-2. Create a feature branch (`git checkout -b feature/my-feature`)
-3. Commit your changes (`git commit -m 'Add my feature'`)
-4. Push to the branch (`git push origin feature/my-feature`)
-5. Open a Pull Request
+```bash
+git checkout -b feature/my-feature
+# make the change, add tests, update the documentation
+pre-commit run --all-files
+git commit -m "feat: add my feature"
+git push origin feature/my-feature
+```
 
----
-
-## ⚠ Legal & Ethical Notice
+## Legal and ethical notice
 
 This tool is intended for:
-- Security professionals performing **authorized** penetration testing
-- Developers reviewing their **own** code
-- System administrators managing **their own** infrastructure
 
-**Never use this tool against systems you do not own or have explicit permission to test.**
+- Security professionals performing authorized penetration testing
+- Developers reviewing their own code
+- System administrators managing their own infrastructure
 
----
+Never use this tool against systems you do not own or have explicit written
+permission to test.
 
 ## License
 
-This project is licensed under the MIT License — see [LICENSE](LICENSE) for details.
-
----
+MIT. See [LICENSE](LICENSE).
 
 ## Acknowledgments
 
 - [Ollama](https://ollama.com) — local LLM runtime
-- [Meta LLaMA](https://llama.meta.gov) — language model
 - [Rich](https://github.com/Textualize/rich) — terminal formatting
-- [FastAPI](https://fastapi.tiangolo.com) — web dashboard framework
-- [NVD](https://nvd.nist.gov) / [CIRCL](https://www.circl.lu) — CVE data sources
+- [FastAPI](https://fastapi.tiangolo.com) — dashboard framework
+- [NVD](https://nvd.nist.gov) and [CIRCL](https://www.circl.lu) — vulnerability data

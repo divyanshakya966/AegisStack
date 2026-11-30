@@ -8,6 +8,7 @@ from typing import Callable, Dict, List, Optional
 
 from agent.tools import ToolController
 from agent.memory import MemoryManager
+from agent.config import get_config
 
 
 SYSTEM_PROMPT = """You are a Hybrid DevSecOps AI Assistant — a local, intelligent agent that specializes in:
@@ -54,16 +55,19 @@ SUMMARY_TRIGGER = 16
 class AgentBrain:
     def __init__(
         self,
-        model: str = "llama3",
+        model: Optional[str] = None,
         use_memory: bool = True,
         verbose: bool = False,
         confirm_callback: Optional[Callable[[str], bool]] = None,
         knowledge_base=None,
+        config=None,
     ):
-        self.model = model
+        self.config = config or get_config()
+        self.model = model or self.config.model
+        self.ollama_host = self.config.ollama_host.rstrip("/")
         self.verbose = verbose
-        self.tools = ToolController()
-        self.memory = MemoryManager() if use_memory else None
+        self.tools = ToolController(config=self.config)
+        self.memory = MemoryManager(db_path=str(self.config.memory_db_path)) if use_memory else None
         self.conversation_history: List[Dict] = []
         self.confirm_callback = confirm_callback
         self.knowledge_base = knowledge_base
@@ -74,7 +78,7 @@ class AgentBrain:
         """Verify Ollama is running and model is available."""
         try:
             import requests
-            resp = requests.get("http://localhost:11434/api/tags", timeout=5)
+            resp = requests.get(f"{self.ollama_host}/api/tags", timeout=5)
             if resp.status_code == 200:
                 models = [m["name"] for m in resp.json().get("models", [])]
                 if self.verbose:
@@ -82,7 +86,7 @@ class AgentBrain:
                 if not any(self.model in m for m in models):
                     print(f"⚠  Model '{self.model}' not found. Pull it with: ollama pull {self.model}")
         except Exception:
-            print("⚠  Ollama not reachable at http://localhost:11434. Start it with: ollama serve")
+            print(f"⚠  Ollama not reachable at {self.ollama_host}. Start it with: ollama serve")
 
     def _build_messages(self, user_message: str) -> List[Dict]:
         """Build the message list sent to Ollama."""
@@ -132,7 +136,7 @@ class AgentBrain:
                 "stream": False,
             }
 
-            resp = requests.post("http://localhost:11434/api/chat", json=payload, timeout=120)
+            resp = requests.post(f"{self.ollama_host}/api/chat", json=payload, timeout=120)
             resp.raise_for_status()
             return resp.json()["message"]["content"]
 

@@ -28,7 +28,11 @@ class ToolController:
         self,
         vector_memory: Optional[VectorMemory] = None,
         knowledge_base: Optional[ProjectKnowledgeBase] = None,
+        config=None,
     ):
+        self.config = config
+        if vector_memory is None and config is not None:
+            vector_memory = VectorMemory(index_path=str(config.vector_index_path))
         self.vector_memory = vector_memory or VectorMemory()
         self.knowledge_base = knowledge_base or ProjectKnowledgeBase(vector_memory=self.vector_memory)
 

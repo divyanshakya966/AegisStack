@@ -1,0 +1,9 @@
+# Default owners for everything in the repository.
+* @divyanshakya966
+
+# Security-sensitive paths require an explicit review.
+/.github/workflows/ @divyanshakya966
+/.github/dependabot.yml @divyanshakya966
+/agent/system_tools.py @divyanshakya966
+/security/ @divyanshakya966
+/Dockerfile @divyanshakya966

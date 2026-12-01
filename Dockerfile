@@ -6,7 +6,7 @@
 # root filesystem friendly layout and no embedded model weights. Ollama is
 # expected to run separately (host network or a sidecar container).
 
-FROM python:3.12-slim-bookworm AS base
+FROM python:3.15-slim-bookworm AS base
 
 ARG APP_VERSION=1.1.0
 LABEL org.opencontainers.image.title="AegisStack" \

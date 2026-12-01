@@ -171,7 +171,19 @@ def print_available_models(config):
     print("\n* default role. Edit config.local.json or set AEGIS_MODEL_ROLE to change.")
 
 
+def _use_console_safe_encoding():
+    """Avoid UnicodeEncodeError when the console cannot represent a symbol."""
+    for stream in (sys.stdout, sys.stderr):
+        reconfigure = getattr(stream, "reconfigure", None)
+        if reconfigure is not None:
+            try:
+                reconfigure(errors="replace")
+            except (AttributeError, ValueError, OSError):
+                pass
+
+
 def main():
+    _use_console_safe_encoding()
     args = parse_args()
     config = get_config()
     if args.model:

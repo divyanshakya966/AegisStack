@@ -261,7 +261,7 @@ class ProjectScaffold:
                 if parent:
                     os.makedirs(parent, exist_ok=True)
                 filled = self._fill(content, name, template["desc"])
-                with open(full_path, "w") as f:
+                with open(full_path, "w", encoding="utf-8") as f:
                     f.write(filled)
                 created_files.append(file_path)
         except Exception as e:

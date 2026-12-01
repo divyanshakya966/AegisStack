@@ -1,7 +1,6 @@
 #!/usr/bin/env python3
 """
-Hybrid AI Agent - Main Entry Point
-A local DevSecOps AI assistant for cybersecurity and software development.
+AegisStack command-line entry point.
 """
 
 import argparse
@@ -17,7 +16,7 @@ VERSION = "1.1.0"
 
 def parse_args():
     parser = argparse.ArgumentParser(
-        description="Hybrid AI Agent - Local DevSecOps Assistant",
+        description="AegisStack - Local security and engineering toolkit",
         formatter_class=argparse.RawDescriptionHelpFormatter,
         epilog="""
 Examples:
@@ -55,7 +54,7 @@ Examples:
     parser.add_argument("--port", type=int, default=None, help="Dashboard port (default: 8000 or AEGIS_PORT)")
     parser.add_argument("--no-memory", action="store_true", help="Disable persistent memory")
     parser.add_argument("--verbose", action="store_true", help="Enable verbose output")
-    parser.add_argument("--version", action="version", version=f"hybrid-ai-agent {VERSION}")
+    parser.add_argument("--version", action="version", version=f"AegisStack {VERSION}")
     parser.add_argument(
         "--list-models",
         action="store_true",
@@ -195,7 +194,7 @@ def main():
 
     configure_logging(config)
     logging.getLogger("aegis").info(
-        "starting hybrid-ai-agent %s", VERSION, extra={"event": "startup", "model": config.model}
+        "starting aegisstack %s", VERSION, extra={"event": "startup", "model": config.model}
     )
 
     brain = AgentBrain(model=config.model, use_memory=not args.no_memory, verbose=args.verbose)

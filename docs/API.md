@@ -195,7 +195,7 @@ and `503` otherwise.
 
 ```json
 {
-  "name": "hybrid-ai-agent",
+  "name": "aegisstack",
   "version": "1.1.0",
   "model": "llama3",
   "auth_required": false,

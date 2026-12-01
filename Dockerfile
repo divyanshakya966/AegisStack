@@ -1,6 +1,6 @@
 # syntax=docker/dockerfile:1.7
 #
-# Container image for the Hybrid AI Agent.
+# Container image for AegisStack.
 #
 # The image runs the local web dashboard with a non-root user, a read-only
 # root filesystem friendly layout and no embedded model weights. Ollama is
@@ -9,10 +9,10 @@
 FROM python:3.12-slim-bookworm AS base
 
 ARG APP_VERSION=1.1.0
-LABEL org.opencontainers.image.title="Hybrid AI Agent" \
-      org.opencontainers.image.description="Local DevSecOps AI assistant with a hardened web dashboard" \
+LABEL org.opencontainers.image.title="AegisStack" \
+      org.opencontainers.image.description="Local-first security and engineering toolkit with a hardened web dashboard" \
       org.opencontainers.image.version="${APP_VERSION}" \
-      org.opencontainers.image.source="https://github.com/divyanshakya966/DevSecOps-AI-Agent" \
+      org.opencontainers.image.source="https://github.com/divyanshakya966/AegisStack" \
       org.opencontainers.image.licenses="MIT" \
       org.opencontainers.image.vendor="AegisStack"
 

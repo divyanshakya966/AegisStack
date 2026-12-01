@@ -16,7 +16,7 @@
 
 ## Scope
 
-This document covers the Hybrid AI Agent as it is shipped: the CLI, the web
+This document covers AegisStack as it is shipped: the CLI, the web
 dashboard, the tool layer, the persistence layer and the outbound network
 paths.
 

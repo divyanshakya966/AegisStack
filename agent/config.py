@@ -1,5 +1,5 @@
 """
-Central configuration for the Hybrid AI Agent.
+Central configuration for AegisStack.
 
 Every runtime setting is resolved from environment variables so the agent can
 be deployed in containers, CI jobs and managed workstations without code

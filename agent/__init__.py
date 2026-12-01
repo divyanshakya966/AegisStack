@@ -1,1 +1,1 @@
-"""Hybrid AI Agent - Core Package"""
+"""AegisStack core package."""

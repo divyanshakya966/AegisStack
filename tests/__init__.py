@@ -1,1 +1,1 @@
-"""Test suite for Hybrid AI Agent."""
+"""AegisStack test suite."""

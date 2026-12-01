@@ -18,10 +18,10 @@
 
 ## Purpose and Scope
 
-AegisStack is a local-first DevSecOps assistant. It routes natural-language
-requests from a terminal or an HTTP client to a fixed catalogue of security and
-development tools, and it records every action it takes so the work can be
-audited after the fact.
+AegisStack is a local-first security and engineering toolkit. It routes
+natural-language requests from a terminal or an HTTP client to a fixed
+catalogue of security and development tools, and it records every action it
+takes so the work can be audited after the fact.
 
 The system is deliberately single-host. It is designed to run on an analyst
 workstation, inside a lab, or as a sidecar next to an Ollama inference server.

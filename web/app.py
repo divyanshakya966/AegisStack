@@ -1,5 +1,5 @@
 """
-Web Dashboard - Optional FastAPI interface for the Hybrid AI Agent.
+Web dashboard - optional FastAPI interface for AegisStack.
 
 The dashboard is entirely local. It serves its own HTML, CSS and JavaScript
 (no CDN assets) so that using it never sends data to a third party.
@@ -121,7 +121,7 @@ def create_app(
         brain = AgentBrain()
 
     app = FastAPI(
-        title="Hybrid AI Agent",
+        title="AegisStack",
         version=config.version,
         docs_url="/api/docs",
         redoc_url=None,
@@ -237,7 +237,7 @@ def create_app(
     def version():
         """Return build information and whether authentication is enabled."""
         return {
-            "name": "hybrid-ai-agent",
+            "name": "aegisstack",
             "version": config.version,
             "model": brain.model,
             "auth_required": config.auth_required,

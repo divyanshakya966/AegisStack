@@ -134,7 +134,7 @@ class ReportExporter:
             f"# {title}\n\n"
             f"- **Type:** {report_type}\n"
             f"- **Generated:** {datetime.now().strftime('%Y-%m-%d %H:%M:%S')}\n"
-            f"- **Tool:** Hybrid AI Agent\n\n"
+            f"- **Tool:** AegisStack\n\n"
             f"---\n\n{body}\n"
         )
 
@@ -156,7 +156,7 @@ class ReportExporter:
             "</style>\n</head>\n<body>\n<div class=\"wrap\">\n"
             f"<h1>{html.escape(title)}</h1>\n"
             f"<p class=\"meta\">{html.escape(report_type)} — generated "
-            f"{datetime.now().strftime('%Y-%m-%d %H:%M:%S')} by Hybrid AI Agent</p>\n"
+            f"{datetime.now().strftime('%Y-%m-%d %H:%M:%S')} by AegisStack</p>\n"
             f"<pre>{html.escape(content)}</pre>\n"
             "</div>\n</body>\n</html>\n"
         )
@@ -165,7 +165,7 @@ class ReportExporter:
         """Render a report as a PDF document using a minimal built-in writer."""
         header = [
             title,
-            f"{report_type} — {datetime.now().strftime('%Y-%m-%d %H:%M:%S')} — Hybrid AI Agent",
+            f"{report_type} — {datetime.now().strftime('%Y-%m-%d %H:%M:%S')} — AegisStack",
             "=" * MAX_CHARS_PER_LINE,
             "",
         ]
@@ -300,7 +300,7 @@ class ReportExporter:
         safe_title = self._escape_pdf_text(title)
         out += (
             f"trailer\n<< /Size {len(objects) + 1} /Root 1 0 R "
-            f"/Info << /Title ({safe_title}) /Producer (Hybrid AI Agent) >> >>\n"
+            f"/Info << /Title ({safe_title}) /Producer (AegisStack) >> >>\n"
             f"startxref\n{xref_offset}\n%%EOF\n"
         ).encode("latin-1")
 

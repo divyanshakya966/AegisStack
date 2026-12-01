@@ -28,6 +28,8 @@ header {
   flex-wrap: wrap;
   gap: 1rem;
 }
+.brand { display: flex; align-items: center; gap: .75rem; }
+.brand img { flex: 0 0 auto; }
 header h1 { margin: 0; font-size: 1.25rem; color: var(--accent); }
 header .meta { color: var(--muted); font-size: .85rem; }
 main {

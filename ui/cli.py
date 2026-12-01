@@ -1,5 +1,5 @@
 """
-CLI Interface - Interactive command-line interface for the Hybrid AI Agent.
+AegisStack interactive command-line interface.
 """
 
 
@@ -21,20 +21,16 @@ except ImportError:
 
 
 BANNER = r"""
-  _   _       _          _     _       _    ___                     _
- | | | |_   _| |__  _ __(_) __| |     / \  |_ _|     /\   __ _  __| |
- | |_| | | | | '_ \| '__| |/ _` |    / _ \  | |     /  \ / _` |/ _` |
- |  _  | |_| | |_) | |  | | (_| |   / ___ \ | |    / /\ \ (_| | (_| |
- |_| |_|\__, |_.__/|_|  |_|\__,_|  /_/   \_\___|  /_/  \_\__, |\__,_|
-         |___/                                              |___/
+  A E G I S S T A C K
 
-  Cybersecurity + Dev + Automation — Local & Private
+  Local-first security & engineering
+  Private by design | Auditable by default
 """
 
 
 HELP_TEXT = """
 ╔══════════════════════════════════════════════════════╗
-║              HYBRID AI AGENT — COMMANDS              ║
+║                 AEGISSTACK — COMMANDS                ║
 ╠══════════════════════════════════════════════════════╣
 ║ General                                              ║
 ║   help         Show this help                        ║

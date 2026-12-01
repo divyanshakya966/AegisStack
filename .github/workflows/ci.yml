@@ -176,7 +176,7 @@ jobs:
             sleep 1
           done
           curl -fsS http://127.0.0.1:8099/health | grep -q '"status":"ok"'
-          curl -fsS http://127.0.0.1:8099/ | grep -q "Hybrid AI Agent"
+          curl -fsS http://127.0.0.1:8099/ | grep -q "AegisStack"
           curl -fsS http://127.0.0.1:8099/static/app.css > /dev/null
           curl -fsS -D - -o /dev/null http://127.0.0.1:8099/ | grep -qi "content-security-policy"
 

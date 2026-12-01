@@ -1,14 +1,16 @@
-# AegisStack — Hybrid AI Agent
+# AegisStack
 
-> A local, private DevSecOps AI assistant for cybersecurity analysis and software development, powered by Ollama and local models.
+![AegisStack — local-first security and engineering](docs/assets/aegisstack-banner.svg)
 
-[![CI](https://github.com/divyanshakya966/DevSecOps-AI-Agent/actions/workflows/ci.yml/badge.svg)](https://github.com/divyanshakya966/DevSecOps-AI-Agent/actions/workflows/ci.yml)
-[![CodeQL](https://github.com/divyanshakya966/DevSecOps-AI-Agent/actions/workflows/codeql.yml/badge.svg)](https://github.com/divyanshakya966/DevSecOps-AI-Agent/actions/workflows/codeql.yml)
-[![Security](https://github.com/divyanshakya966/DevSecOps-AI-Agent/actions/workflows/security.yml/badge.svg)](https://github.com/divyanshakya966/DevSecOps-AI-Agent/actions/workflows/security.yml)
+> A local-first, private toolkit for cybersecurity analysis and software development, powered by Ollama and local models.
+
+[![CI](https://github.com/divyanshakya966/AegisStack/actions/workflows/ci.yml/badge.svg)](https://github.com/divyanshakya966/AegisStack/actions/workflows/ci.yml)
+[![CodeQL](https://github.com/divyanshakya966/AegisStack/actions/workflows/codeql.yml/badge.svg)](https://github.com/divyanshakya966/AegisStack/actions/workflows/codeql.yml)
+[![Security](https://github.com/divyanshakya966/AegisStack/actions/workflows/security.yml/badge.svg)](https://github.com/divyanshakya966/AegisStack/actions/workflows/security.yml)
 [![Python](https://img.shields.io/badge/Python-3.10%2B-blue?logo=python)](https://www.python.org/)
 [![License](https://img.shields.io/badge/License-MIT-green)](LICENSE)
 [![Ollama](https://img.shields.io/badge/Powered%20by-Ollama-orange)](https://ollama.com)
-[![Container](https://img.shields.io/badge/Container-ghcr.io-informational)](https://github.com/divyanshakya966/DevSecOps-AI-Agent/pkgs/container/devsecops-ai-agent)
+[![Container](https://img.shields.io/badge/Container-ghcr.io-informational)](https://github.com/divyanshakya966/AegisStack/pkgs/container/aegisstack)
 
 ---
 
@@ -70,8 +72,8 @@ The design constraints are deliberate:
 ### Installation
 
 ```bash
-git clone https://github.com/divyanshakya966/DevSecOps-AI-Agent.git
-cd DevSecOps-AI-Agent
+git clone https://github.com/divyanshakya966/AegisStack.git
+cd AegisStack
 
 python3 -m venv venv
 source venv/bin/activate            # Windows: venv\Scripts\activate

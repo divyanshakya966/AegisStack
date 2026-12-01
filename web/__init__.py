@@ -1,4 +1,4 @@
-"""Web dashboard package for the Hybrid AI Agent."""
+"""AegisStack web dashboard package."""
 
 from web.app import create_app, is_available, serve
 

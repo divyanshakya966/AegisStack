@@ -215,15 +215,18 @@ def test_ready_probe(client):
 
 def test_version_endpoint(client):
     payload = client.get("/api/version").json()
-    assert payload["name"] == "hybrid-ai-agent"
+    assert payload["name"] == "aegisstack"
     assert payload["auth_required"] is False
 
 
 def test_static_assets_are_served_locally(client):
     css = client.get("/static/app.css")
     js = client.get("/static/app.js")
+    logo = client.get("/static/aegisstack-logo.svg")
     assert css.status_code == 200
     assert js.status_code == 200
+    assert logo.status_code == 200
+    assert "<svg" in logo.text
 
 
 def test_authentication_required_when_token_configured(auth_client):

@@ -41,8 +41,8 @@ Disk space depends on the model weights. The agent itself is under 5 MB.
 ## Local Installation
 
 ```bash
-git clone https://github.com/divyanshakya966/DevSecOps-AI-Agent.git
-cd DevSecOps-AI-Agent
+git clone https://github.com/divyanshakya966/AegisStack.git
+cd AegisStack
 
 python3 -m venv venv
 source venv/bin/activate
@@ -181,7 +181,7 @@ Points to check:
 ```ini
 # /etc/systemd/system/aegis.service
 [Unit]
-Description=Hybrid AI Agent dashboard
+Description=AegisStack dashboard
 After=network-online.target
 Wants=network-online.target
 

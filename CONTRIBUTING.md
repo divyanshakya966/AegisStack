@@ -26,8 +26,8 @@ process.
 ## Getting Started
 
 ```bash
-git clone https://github.com/YOUR_USERNAME/DevSecOps-AI-Agent.git
-cd DevSecOps-AI-Agent
+git clone https://github.com/divyanshakya966/AegisStack.git
+cd AegisStack
 git checkout -b feature/your-feature-name
 ```
 

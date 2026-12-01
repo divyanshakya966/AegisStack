@@ -319,7 +319,7 @@ def client():
 def test_web_index_page(client):
     response = client.get("/")
     assert response.status_code == 200
-    assert "Hybrid AI Agent" in response.text
+    assert "AegisStack" in response.text
 
 
 def test_web_health(client):

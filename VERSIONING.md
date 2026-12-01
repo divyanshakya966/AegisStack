@@ -61,7 +61,7 @@ Each tagged release produces:
 Verify an image signature with:
 
 ```bash
-cosign verify ghcr.io/divyanshakya966/devsecops-ai-agent:1.1.0
+cosign verify ghcr.io/divyanshakya966/aegisstack:1.1.0
 ```
 
 ## Deprecation

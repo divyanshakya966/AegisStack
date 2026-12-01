@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-labelledby="title">
+  <title id="title">AegisStack</title>
+  <path d="M32 4 54 12v17c0 14-9 24-22 31C19 53 10 43 10 29V12L32 4Z" fill="#10223a" stroke="#38d6c3" stroke-width="3"/>
+  <path d="m32 15 11 4v10c0 8-4 14-11 19-7-5-11-11-11-19V19l11-4Z" fill="none" stroke="#e7f4ff" stroke-width="2"/>
+  <path d="M25 26h14M25 32h14M25 38h9" fill="none" stroke="#38d6c3" stroke-linecap="round" stroke-width="3"/>
+</svg>

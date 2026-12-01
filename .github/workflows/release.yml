@@ -35,6 +35,8 @@ jobs:
           tag="${{ inputs.tag || github.ref_name }}"
           echo "tag=${tag}" >> "$GITHUB_OUTPUT"
           echo "version=${tag#v}" >> "$GITHUB_OUTPUT"
+          image="$(printf '%s' '${{ github.repository }}' | tr '[:upper:]' '[:lower:]')"
+          echo "image=ghcr.io/${image}" >> "$GITHUB_OUTPUT"
 
       - name: Verify the tag matches the package version
         shell: bash
@@ -77,7 +79,7 @@ jobs:
           {
             echo "## AegisStack ${{ steps.version.outputs.version }}"
             echo
-            echo "Container image: \`ghcr.io/${{ github.repository }}:${{ steps.version.outputs.version }}\`"
+            echo "Container image: \`${{ steps.version.outputs.image }}:${{ steps.version.outputs.version }}\`"
             echo
             echo "### Changes"
             echo

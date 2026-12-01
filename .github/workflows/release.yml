@@ -110,6 +110,29 @@ jobs:
             cat CHANGES.md
           } > RELEASE_NOTES.md
 
+      - name: Attest the release with cosign
+        uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # v4.1.4
+
+      - name: Sign the release tag
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+          TAG: ${{ steps.version.outputs.tag }}
+        run: |
+          set -euo pipefail
+          git cat-file tag "${TAG}" > tag-object.bin
+          cosign sign-blob --yes --bundle "aegisstack-${VERSION}-tag.bundle" tag-object.bin
+
+      - name: Verify the tag signature
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          set -euo pipefail
+          cosign verify-blob \
+            --bundle "aegisstack-${VERSION}-tag.bundle" \
+            --certificate-identity "https://github.com/${{ github.repository }}/.github/workflows/release.yml@${{ github.ref }}" \
+            --certificate-oidc-issuer "https://token.actions.githubusercontent.com" \
+            tag-object.bin
+
       - name: Publish the GitHub release
         uses: softprops/action-gh-release@88b783939ccdbabad21b9a37510aed7fad5f2e60 # v3
         with:
@@ -120,11 +143,4 @@ jobs:
           prerelease: ${{ contains(steps.version.outputs.tag, '-') }}
           files: |
             sbom.spdx.json
-
-      - name: Attest the release with cosign
-        uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # v4.1.4
-
-      - name: Sign the release tag
-        run: |
-          target="${{ inputs.tag || github.ref_name }}"
-          cosign sign --yes "git+file://${GITHUB_WORKSPACE}@${target}"
+            aegisstack-${{ steps.version.outputs.version }}-tag.bundle

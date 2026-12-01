@@ -36,6 +36,8 @@ DEFAULT_MAX_UPLOAD_BYTES = 5 * 1024 * 1024
 DEFAULT_RATE_LIMIT_PER_MINUTE = 60
 DEFAULT_LOG_LEVEL = "INFO"
 
+VERSION = "1.2.0"
+
 CONFIG_FILE_NAME = "config.local.json"
 GLOBAL_CONFIG_PATH = Path.home() / ".config" / "aegisstack" / "config.json"
 CONFIG_FILE_CANDIDATES = (PROJECT_ROOT / CONFIG_FILE_NAME, GLOBAL_CONFIG_PATH)
@@ -102,7 +104,7 @@ class Config:
     log_file: Optional[Path] = None
     host: str = "127.0.0.1"
     port: int = 8000
-    version: str = "1.2.0"
+    version: str = VERSION
     config_file: Optional[Path] = None
 
     @property

@@ -12,7 +12,7 @@ from agent.brain import AgentBrain
 from agent.config import configure_logging, get_config
 from ui.cli import CLI
 
-VERSION = "1.1.0"
+VERSION = "1.2.0"
 
 
 def parse_args():

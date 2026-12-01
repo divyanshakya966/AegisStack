@@ -71,7 +71,7 @@ python -m pytest tests/ -q
 ### Build and run
 
 ```bash
-docker build -t aegisstack:1.1.0 .
+docker build -t aegisstack:1.2.0 .
 
 docker run --rm \
   --name aegisstack \
@@ -81,7 +81,7 @@ docker run --rm \
   --add-host host.docker.internal:host-gateway \
   -v aegis-data:/app/data \
   -v aegis-reports:/app/reports \
-  aegisstack:1.1.0
+  aegisstack:1.2.0
 ```
 
 The image runs as the unprivileged user `aegis` (uid 10001), ships no model
@@ -111,7 +111,7 @@ Mount your own configuration file to override the image defaults:
 docker run --rm \
   -v "$PWD/config.local.json:/app/config.local.json:ro" \
   -e AEGIS_CONFIG_FILE=/app/config.local.json \
-  aegisstack:1.1.0
+  aegisstack:1.2.0
 ```
 
 The file is read-only inside the container and holds your model routing. Keep

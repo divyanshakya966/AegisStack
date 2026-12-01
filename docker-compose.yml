@@ -3,8 +3,8 @@ services:
     build:
       context: .
       args:
-        APP_VERSION: "1.1.0"
-    image: ghcr.io/divyanshakya966/aegisstack:1.1.0
+        APP_VERSION: "1.2.0"
+    image: ghcr.io/divyanshakya966/aegisstack:1.2.0
     container_name: aegisstack
     restart: unless-stopped
     ports:

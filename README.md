@@ -186,12 +186,12 @@ API reference is in [docs/API.md](docs/API.md).
 ## Container
 
 ```bash
-docker build -t aegisstack:1.1.0 .
+docker build -t aegisstack:1.2.0 .
 
 docker run --rm -p 127.0.0.1:8000:8000 \
   -e AEGIS_API_TOKEN="$(openssl rand -hex 32)" \
   -v aegis-data:/app/data -v aegis-reports:/app/reports \
-  aegisstack:1.1.0
+  aegisstack:1.2.0
 ```
 
 The image runs as a non-root user, ships no model weights, exposes a health

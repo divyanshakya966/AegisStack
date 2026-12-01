@@ -102,7 +102,7 @@ class Config:
     log_file: Optional[Path] = None
     host: str = "127.0.0.1"
     port: int = 8000
-    version: str = "1.1.0"
+    version: str = "1.2.0"
     config_file: Optional[Path] = None
 
     @property

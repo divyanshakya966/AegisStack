@@ -225,7 +225,7 @@ jobs:
             echo "the image must not run as root (got '$user')" >&2
             exit 1
           fi
-          docker run --rm aegisstack:ci python -c "import agent; print('container import ok')"
+          docker run --rm --entrypoint python aegisstack:ci -c "import agent; print('container import ok')"
 
       - name: Scan the image with Trivy
         uses: aquasecurity/trivy-action@v0.36.0

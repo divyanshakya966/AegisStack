@@ -2,7 +2,7 @@
 requests>=2.31.0
 
 # UI
-rich>=13.0.0
+rich>=15.0.0
 
 # Web dashboard (optional)
 # fastapi>=0.110.0

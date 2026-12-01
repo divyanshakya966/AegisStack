@@ -117,6 +117,28 @@ docker run --rm \
 The file is read-only inside the container and holds your model routing. Keep
 any token in it out of the image.
 
+### Published image tags
+
+| Tag | Points to |
+|-----|-----------|
+| `1.2.0` | The released image, immutable |
+| `1.2` | The latest patch of the `1.2` series |
+| `latest` | The latest release |
+| `master` | The latest build of the default branch |
+
+Pull a released image by its full version and pin it in production:
+
+```bash
+docker pull ghcr.io/divyanshakya966/aegisstack:1.2.0
+```
+
+The build of every commit records its source revision in the
+`org.opencontainers.image.revision` label, so a build stays traceable without
+publishing an extra tag per commit. The container workflow removes the
+versions that no published tag points to once they fall out of the retention
+window, which keeps the registry free of superseded builds. Release versions
+and the moving tags are never removed.
+
 ### Health checks
 
 The image defines a health check that polls `GET /health`. For a Kubernetes

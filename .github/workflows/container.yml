@@ -6,6 +6,8 @@ on:
     tags: ["v*"]
   pull_request:
     branches: [main, master]
+  schedule:
+    - cron: "37 5 * * 1"
   workflow_dispatch:
 
 permissions:
@@ -21,6 +23,7 @@ env:
 jobs:
   build-and-push:
     name: Build, scan and publish the image
+    if: github.event_name != 'schedule'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     permissions:
@@ -45,7 +48,6 @@ jobs:
             type=ref,event=branch
             type=semver,pattern={{version}}
             type=semver,pattern={{major}}.{{minor}}
-            type=sha,format=long
             type=raw,value=latest,enable={{is_default_branch}}
 
       - name: Set up QEMU
@@ -112,3 +114,84 @@ jobs:
           IMAGE: ${{ steps.image.outputs.ref }}
         run: |
           cosign sign --yes "$IMAGE"
+
+  retention:
+    name: Prune the superseded package versions
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - name: Delete the versions that no published tag points to
+        env:
+          GH_TOKEN: ${{ github.token }}
+          OWNER: ${{ github.repository_owner }}
+          PACKAGE: ${{ github.event.repository.name }}
+          KEEP_RECENT: "3"
+        run: |
+          python3 <<'PY'
+          import json
+          import os
+          import re
+          import urllib.request
+
+          OWNER = os.environ["OWNER"]
+          PACKAGE = os.environ["PACKAGE"]
+          TOKEN = os.environ["GH_TOKEN"]
+          KEEP_RECENT = max(int(os.environ.get("KEEP_RECENT", "3") or 0), 1)
+          RELEASE_TAG = re.compile(r"^v?\d+\.\d+(\.\d+)?$")
+          MOVING_TAGS = {"latest", "master", "main"}
+          API = "https://api.github.com"
+
+          def api(path, method="GET"):
+              request = urllib.request.Request(f"{API}{path}", method=method)
+              request.add_header("Authorization", f"Bearer {TOKEN}")
+              request.add_header("Accept", "application/vnd.github+json")
+              request.add_header("X-GitHub-Api-Version", "2022-11-28")
+              with urllib.request.urlopen(request) as response:
+                  body = response.read()
+                  return json.loads(body) if body else {}
+
+          def tags_of(version):
+              container = (version.get("metadata") or {}).get("container") or {}
+              return sorted({tag.get("name") for tag in container.get("tags") or [] if tag.get("name")})
+
+          versions = []
+          page = 1
+          while True:
+              batch = api(f"/users/{OWNER}/packages/container/{PACKAGE}/versions?per_page=100&page={page}")
+              if not batch:
+                  break
+              versions.extend(batch)
+              if len(batch) < 100:
+                  break
+              page += 1
+
+          if not versions:
+              raise SystemExit(f"no versions found for {OWNER}/{PACKAGE}")
+
+          ordered = sorted(versions, key=lambda item: item.get("created_at") or "", reverse=True)
+          recent_ids = {version["id"] for version in ordered[:KEEP_RECENT]}
+
+          keep = []
+          remove = []
+          for version in ordered:
+              tags = tags_of(version)
+              published = [tag for tag in tags if tag in MOVING_TAGS or RELEASE_TAG.match(tag)]
+              if published or version["id"] in recent_ids:
+                  keep.append((version, tags, published))
+              else:
+                  remove.append((version, tags))
+
+          for version, tags, published in keep:
+              print(f"keep    {version.get('name')} tags={','.join(tags) or '-'} published={','.join(published) or '-'}")
+
+          for version, tags in remove:
+              print(f"delete  {version.get('name')} tags={','.join(tags) or '-'}")
+              api(f"/users/{OWNER}/packages/container/{PACKAGE}/versions/{version['id']}", method="DELETE")
+
+          print(f"{len(keep)} versions kept, {len(remove)} versions deleted")
+          PY
+

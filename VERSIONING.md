@@ -96,3 +96,4 @@ independently of the application:
 | SQLite schema | Additive changes only within a major version. The schema is created idempotently, so an upgrade needs no migration step. |
 | Report formats | The Markdown and HTML layouts may change between minor versions. The PDF layout is stable. |
 | Container image tags | `latest`, the major and minor version, and the full version are published. |
+| Container image retention | Release versions and moving tags are kept forever. Superseded per-commit builds are removed once they leave the retention window, and the source revision stays available in the image labels. |

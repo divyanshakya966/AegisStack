@@ -6,8 +6,18 @@ be deployed in containers, CI jobs and managed workstations without code
 changes. The resolved values are cached, but `reload_config()` exists for
 tests and for long-running processes that need to pick up changes.
 
-Precedence is: explicit keyword argument > environment variable > built-in
-default.
+Three sources are merged, in increasing priority:
+
+1. built-in defaults
+2. a local configuration file (see `CONFIG_FILE_CANDIDATES`)
+3. environment variables
+
+Explicit keyword arguments passed to `load_config()` override everything.
+
+The local configuration file is how an operator assigns different models to
+different tasks, for example a code model for review and a security model for
+log analysis. It is excluded from version control so personal choices and
+secrets are never committed.
 """
 
 import json
@@ -25,6 +35,12 @@ DEFAULT_MODEL = "llama3"
 DEFAULT_MAX_UPLOAD_BYTES = 5 * 1024 * 1024
 DEFAULT_RATE_LIMIT_PER_MINUTE = 60
 DEFAULT_LOG_LEVEL = "INFO"
+
+CONFIG_FILE_NAME = "config.local.json"
+GLOBAL_CONFIG_PATH = Path.home() / ".config" / "aegisstack" / "config.json"
+CONFIG_FILE_CANDIDATES = (PROJECT_ROOT / CONFIG_FILE_NAME, GLOBAL_CONFIG_PATH)
+
+MODEL_ROLES = ("default", "code", "security", "fast", "summarize", "vision")
 
 LOG = logging.getLogger("aegis.config")
 
@@ -73,6 +89,7 @@ class Config:
     """Resolved runtime configuration."""
 
     model: str = DEFAULT_MODEL
+    models: Dict[str, str] = field(default_factory=dict)
     ollama_host: str = DEFAULT_OLLAMA_HOST
     data_dir: Path = field(default_factory=lambda: PROJECT_ROOT / "data")
     reports_dir: Path = field(default_factory=lambda: Path.cwd() / "reports")
@@ -86,6 +103,7 @@ class Config:
     host: str = "127.0.0.1"
     port: int = 8000
     version: str = "1.1.0"
+    config_file: Optional[Path] = None
 
     @property
     def auth_required(self) -> bool:
@@ -102,11 +120,30 @@ class Config:
         """Path of the vector memory index."""
         return self.data_dir / "vector_index.json"
 
+    def model_for(self, role: str = "default") -> str:
+        """Return the model assigned to a task role.
+
+        Falls back to the default role and then to the primary model, so a
+        partial mapping in the configuration file always resolves.
+        """
+        models = self.models or {}
+        if role in models:
+            return models[role]
+        if "default" in models:
+            return models["default"]
+        return self.model
+
+    def model_roles(self) -> Dict[str, str]:
+        """Return the effective model for every known role."""
+        return {role: self.model_for(role) for role in MODEL_ROLES}
+
     def redacted(self) -> Dict[str, Any]:
         """Return a loggable view of the configuration with secrets masked."""
         return {
             "model": self.model,
+            "models": self.model_roles(),
             "ollama_host": self.ollama_host,
+            "config_file": str(self.config_file) if self.config_file else None,
             "data_dir": str(self.data_dir),
             "reports_dir": str(self.reports_dir),
             "api_token": "set" if self.api_token else None,
@@ -121,26 +158,126 @@ class Config:
         }
 
 
+def find_config_file(explicit: Optional[str] = None) -> Optional[Path]:
+    """Locate the local configuration file.
+
+    The search order is the explicit path, then `AEGIS_CONFIG_FILE`, then
+    `config.local.json` in the project directory, then the per-user file in
+    `~/.config/aegisstack/config.json`.
+    """
+    candidates: List[Path] = []
+    if explicit:
+        candidates.append(Path(explicit).expanduser())
+    env_path = _env("AEGIS_CONFIG_FILE")
+    if env_path:
+        candidates.append(Path(env_path).expanduser())
+    candidates.extend(CONFIG_FILE_CANDIDATES)
+
+    for candidate in candidates:
+        if candidate.is_file():
+            return candidate
+    return None
+
+
+def load_config_file(path: Optional[Path] = None) -> Dict[str, Any]:
+    """Read and validate a local configuration file.
+
+    Unknown keys are reported and ignored so a typo never stops the agent
+    from starting.
+    """
+    if path is None:
+        return {}
+
+    try:
+        raw = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError) as error:
+        LOG.warning("could not read the configuration file %s: %s", path, error)
+        return {}
+
+    if not isinstance(raw, dict):
+        LOG.warning("the configuration file %s must contain a JSON object", path)
+        return {}
+
+    valid = {
+        "model", "models", "ollama_host", "data_dir", "reports_dir", "api_token",
+        "cors_origins", "max_upload_bytes", "rate_limit_per_minute", "log_level",
+        "log_format", "log_file", "host", "port",
+    }
+    settings: Dict[str, Any] = {}
+    for key, value in raw.items():
+        if key.startswith("_"):
+            continue
+        if key not in valid:
+            LOG.warning("ignoring unknown configuration key %r in %s", key, path)
+            continue
+        settings[key] = value
+
+    models = settings.get("models")
+    if models is not None:
+        if not isinstance(models, dict):
+            LOG.warning("the 'models' entry in %s must be an object", path)
+            settings.pop("models")
+        else:
+            cleaned = {}
+            for role, model_name in models.items():
+                if not isinstance(model_name, str) or not model_name.strip():
+                    LOG.warning("ignoring invalid model for role %r in %s", role, path)
+                    continue
+                cleaned[role.strip().lower()] = model_name.strip()
+            settings["models"] = cleaned
+
+    return settings
+
+
 def load_config(overrides: Optional[Dict[str, Any]] = None) -> Config:
-    """Build a configuration from the environment, applying optional overrides."""
-    data_dir = Path(_env("AEGIS_DATA_DIR", str(PROJECT_ROOT / "data"))).expanduser()
-    reports_dir = Path(_env("AEGIS_REPORTS_DIR", str(Path.cwd() / "reports"))).expanduser()
-    log_file_raw = _env("AEGIS_LOG_FILE")
+    """Build a configuration from defaults, the local file and the environment."""
+    config_file = find_config_file()
+    file_settings = load_config_file(config_file)
+
+    data_dir = Path(
+        _env("AEGIS_DATA_DIR", str(file_settings.get("data_dir") or PROJECT_ROOT / "data"))
+    ).expanduser()
+    reports_dir = Path(
+        _env("AEGIS_REPORTS_DIR", str(file_settings.get("reports_dir") or Path.cwd() / "reports"))
+    ).expanduser()
+    log_file_raw = _env("AEGIS_LOG_FILE", file_settings.get("log_file"))
+
+    file_models = file_settings.get("models") or {}
+    env_models = {
+        role: value
+        for role, value in _parse_env_models().items()
+    }
 
     config = Config(
-        model=_env("AEGIS_MODEL", _env("OLLAMA_MODEL", DEFAULT_MODEL)),
-        ollama_host=_env("OLLAMA_HOST", DEFAULT_OLLAMA_HOST),
+        model=_env(
+            "AEGIS_MODEL",
+            _env("OLLAMA_MODEL", file_settings.get("model") or DEFAULT_MODEL),
+        ),
+        models={**file_models, **env_models},
+        ollama_host=_env("OLLAMA_HOST", file_settings.get("ollama_host") or DEFAULT_OLLAMA_HOST),
         data_dir=data_dir,
         reports_dir=reports_dir,
-        api_token=_env("AEGIS_API_TOKEN"),
-        cors_origins=_env_list("AEGIS_CORS_ORIGINS"),
-        max_upload_bytes=_env_int("AEGIS_MAX_UPLOAD_BYTES", DEFAULT_MAX_UPLOAD_BYTES, minimum=1024),
-        rate_limit_per_minute=_env_int("AEGIS_RATE_LIMIT_PER_MINUTE", DEFAULT_RATE_LIMIT_PER_MINUTE),
-        log_level=(_env("LOG_LEVEL", DEFAULT_LOG_LEVEL) or DEFAULT_LOG_LEVEL).upper(),
-        log_format=(_env("AEGIS_LOG_FORMAT", "json") or "json").lower(),
+        api_token=_env("AEGIS_API_TOKEN", file_settings.get("api_token")),
+        cors_origins=_env_list("AEGIS_CORS_ORIGINS") or list(file_settings.get("cors_origins") or []),
+        max_upload_bytes=_env_int(
+            "AEGIS_MAX_UPLOAD_BYTES",
+            int(file_settings.get("max_upload_bytes") or DEFAULT_MAX_UPLOAD_BYTES),
+            minimum=1024,
+        ),
+        rate_limit_per_minute=_env_int(
+            "AEGIS_RATE_LIMIT_PER_MINUTE",
+            int(file_settings.get("rate_limit_per_minute") or DEFAULT_RATE_LIMIT_PER_MINUTE),
+        ),
+        log_level=str(
+            _env("LOG_LEVEL", file_settings.get("log_level") or DEFAULT_LOG_LEVEL)
+        ).upper(),
+        log_format=str(
+            _env("AEGIS_LOG_FORMAT", file_settings.get("log_format") or "json")
+        ).lower(),
         log_file=Path(log_file_raw).expanduser() if log_file_raw else None,
-        host=_env("AEGIS_HOST", "127.0.0.1"),
-        port=_env_int("AEGIS_PORT", 8000, minimum=1),
+        host=_env("AEGIS_HOST", file_settings.get("host") or "127.0.0.1"),
+        port=_env_int("AEGIS_PORT", int(file_settings.get("port") or 8000), minimum=1),
+        config_file=config_file,
     )
 
     for key, value in (overrides or {}).items():
@@ -153,6 +290,56 @@ def load_config(overrides: Optional[Dict[str, Any]] = None) -> Config:
     if config.log_format not in ("json", "text"):
         config.log_format = "json"
     return config
+
+
+def _parse_env_models() -> Dict[str, str]:
+    """Read per-role model overrides from the environment.
+
+    `AEGIS_MODEL_ROLE` accepts a comma-separated list of `role=model` pairs,
+    for example `AEGIS_MODEL_ROLE=code=qwen2.5-coder:7b,security=qwen3:4b`.
+    """
+    raw = _env("AEGIS_MODEL_ROLE", "")
+    if not raw:
+        return {}
+    models: Dict[str, str] = {}
+    for item in raw.split(","):
+        role, separator, model_name = item.partition("=")
+        if not separator or not role.strip() or not model_name.strip():
+            LOG.warning("ignoring invalid model role entry %r", item)
+            continue
+        models[role.strip().lower()] = model_name.strip()
+    return models
+
+
+def discover_models(ollama_host: Optional[str] = None, timeout: int = 5) -> List[Dict[str, Any]]:
+    """List the models available on the Ollama server.
+
+    Returns an empty list when the server is unreachable. Each entry contains
+    the name, parameter size, context length and capabilities.
+    """
+    host = (ollama_host or get_config().ollama_host).rstrip("/")
+    try:
+        import requests
+
+        response = requests.get(f"{host}/api/tags", timeout=timeout)
+        response.raise_for_status()
+        payload = response.json()
+    except Exception:
+        return []
+
+    models: List[Dict[str, Any]] = []
+    for entry in payload.get("models", []):
+        details = entry.get("details", {}) or {}
+        models.append(
+            {
+                "name": entry.get("name", "unknown"),
+                "parameters": details.get("parameter_size", "?"),
+                "context_length": details.get("context_length", 0),
+                "capabilities": entry.get("capabilities", []) or [],
+                "size_gb": round(entry.get("size", 0) / (1024 ** 3), 2),
+            }
+        )
+    return sorted(models, key=lambda item: item["name"].lower())
 
 
 _CONFIG: Optional[Config] = None

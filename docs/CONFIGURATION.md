@@ -2,7 +2,8 @@
 
 ## Table of Contents
 
-- [Precedence](#precedence)
+- [Sources and Precedence](#sources-and-precedence)
+- [The Local Configuration File](#the-local-configuration-file)
 - [Environment Variables](#environment-variables)
 - [Command-line Overrides](#command-line-overrides)
 - [Directory Layout](#directory-layout)
@@ -14,18 +15,85 @@
 
 ---
 
-## Precedence
+## Sources and Precedence
 
 Settings are resolved in this order, highest priority first:
 
 1. Explicit command-line flag (`--model`, `--host`, `--port`)
 2. Environment variable (`AEGIS_MODEL`, `AEGIS_HOST`, `AEGIS_PORT`)
-3. Built-in default
+3. The local configuration file (`config.local.json`)
+4. Built-in default
 
 Invalid values are rejected safely: an unparsable integer or an out-of-range
 value logs a warning and falls back to the default instead of failing the
 process. The only exception is an unknown option name passed programmatically,
 which raises `AttributeError`.
+
+## The Local Configuration File
+
+`config.local.json` holds personal settings, including the model assigned to
+each task role. It is git-ignored, so your choices never reach the repository.
+
+```bash
+cp config.example.json config.local.json
+```
+
+The file is searched in this order:
+
+| Order | Path |
+|-------|------|
+| 1 | the path in `AEGIS_CONFIG_FILE` |
+| 2 | `<project>/config.local.json` |
+| 3 | `~/.config/aegisstack/config.json` |
+
+It accepts the same settings as the environment plus a `models` mapping:
+
+```json
+{
+  "_comment": "Personal settings, ignored by the loader.",
+  "model": "qwen3:4b",
+  "models": {
+    "default": "qwen3:4b",
+    "code": "qwen2.5-coder:7b",
+    "security": "qwen3:4b",
+    "fast": "qwen3:1.7b",
+    "summarize": "qwen3:1.7b",
+    "vision": "Qwen3.5-4B-Qwensploit:latest"
+  },
+  "ollama_host": "http://localhost:11434"
+}
+```
+
+Keys starting with `_` are treated as comments. Any other unknown key is
+reported in the log and skipped.
+
+The file accepts the same settings as the environment, using the key names
+below:
+
+| Key | Type | Meaning |
+|-----|------|---------|
+| `model` | string | Primary model, used when a role has no entry |
+| `models` | object | Role to model mapping |
+| `ollama_host` | string | Base URL of the Ollama server |
+| `api_token` | string | Bearer token for the dashboard API |
+| `data_dir` | string | Directory for the database and vector index |
+| `reports_dir` | string | Directory for exported reports |
+| `cors_origins` | array | Allowed cross-origin list |
+| `max_upload_bytes` | integer | Upload size limit in bytes |
+| `rate_limit_per_minute` | integer | Per-client request budget |
+| `log_level` | string | `DEBUG`, `INFO`, `WARNING`, `ERROR`, `CRITICAL` |
+| `log_format` | string | `json` or `text` |
+| `log_file` | string | Path of an additional log file |
+| `host` | string | Dashboard bind address |
+| `port` | integer | Dashboard bind port |
+
+Inspect what was resolved, with secrets masked:
+
+```bash
+python main.py --show-config
+```
+
+The full model routing guide is in [MODELS.md](MODELS.md).
 
 ## Environment Variables
 
@@ -36,6 +104,7 @@ which raises `AttributeError`.
 | `AEGIS_MODEL` | `llama3` | Model passed to Ollama |
 | `OLLAMA_MODEL` | unset | Fallback for `AEGIS_MODEL`, for compatibility with existing setups |
 | `OLLAMA_HOST` | `http://localhost:11434` | Base URL of the Ollama server. A trailing slash is stripped. |
+| `AEGIS_MODEL_ROLE` | unset | Comma-separated `role=model` pairs that override the file, for example `code=qwen2.5-coder:7b,security=qwen3:4b` |
 
 ### Storage
 

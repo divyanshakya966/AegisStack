@@ -56,6 +56,16 @@ Examples:
     parser.add_argument("--no-memory", action="store_true", help="Disable persistent memory")
     parser.add_argument("--verbose", action="store_true", help="Enable verbose output")
     parser.add_argument("--version", action="version", version=f"hybrid-ai-agent {VERSION}")
+    parser.add_argument(
+        "--list-models",
+        action="store_true",
+        help="List the models installed on the Ollama server and exit",
+    )
+    parser.add_argument(
+        "--show-config",
+        action="store_true",
+        help="Print the resolved configuration with secrets masked and exit",
+    )
     return parser.parse_args()
 
 
@@ -138,6 +148,31 @@ def run_one_shot(args, brain):
     return False
 
 
+def print_available_models(config):
+    """Print the models available on the configured Ollama server."""
+    from agent.config import MODEL_ROLES, discover_models
+
+    print(f"Ollama host: {config.ollama_host}\n")
+    available = discover_models(config.ollama_host)
+    if not available:
+        print("No models found. Start Ollama and pull a model with: ollama pull <name>")
+        return
+
+    print(f"{'MODEL':38} {'PARAMS':>7} {'SIZE':>8}  {'CONTEXT':<9} CAPABILITIES")
+    for entry in available:
+        capabilities = ",".join(entry["capabilities"]) or "completion"
+        print(
+            f"{entry['name']:38} {entry['parameters']:>7} {entry['size_gb']:>6} GB  "
+            f"{entry['context_length']:<9} {capabilities}"
+        )
+
+    print("\nConfigured routing:")
+    for role in MODEL_ROLES:
+        marker = "*" if role == "default" else " "
+        print(f" {marker} {role:10} {config.model_for(role)}")
+    print("\n* default role. Edit config.local.json or set AEGIS_MODEL_ROLE to change.")
+
+
 def main():
     args = parse_args()
     config = get_config()
@@ -147,6 +182,17 @@ def main():
         config.host = args.host
     if args.port:
         config.port = args.port
+
+    if args.list_models:
+        print_available_models(config)
+        sys.exit(0)
+
+    if args.show_config:
+        import json
+
+        print(json.dumps(config.redacted(), indent=2, default=str))
+        sys.exit(0)
+
     configure_logging(config)
     logging.getLogger("aegis").info(
         "starting hybrid-ai-agent %s", VERSION, extra={"event": "startup", "model": config.model}

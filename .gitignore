@@ -23,6 +23,11 @@ ENV/
 .env
 *.env.local
 
+# Local configuration (personal model choices, tokens, never commit)
+config.local.json
+config.local.yaml
+config.local.toml
+
 # Data / databases
 data/memory.db
 data/vector_index.json

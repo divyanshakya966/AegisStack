@@ -51,7 +51,7 @@ It is not a distributed platform and it does not attempt to be one.
 | Path | Responsibility | Public entry points |
 |------|----------------|---------------------|
 | `main.py` | Entry point, argument parsing, one-shot modes, dashboard launcher | `main()`, `parse_args()`, `run_one_shot()` |
-| `agent/config.py` | Environment-driven configuration and structured logging | `load_config()`, `get_config()`, `configure_logging()` |
+| `agent/config.py` | Configuration from defaults, a local file and the environment, plus structured logging and model discovery | `load_config()`, `get_config()`, `configure_logging()`, `discover_models()` |
 | `agent/brain.py` | LLM orchestration, tool-call parsing, context management, summarisation | `AgentBrain.chat()`, `AgentBrain.run_tool()` |
 | `agent/tools.py` | Tool registry and dispatch table | `ToolController.run()`, `ToolController._dispatch` |
 | `agent/memory.py` | SQLite persistence for messages, reports, notes, actions and summaries | `MemoryManager` |
@@ -233,6 +233,14 @@ the name against the dispatch table, and passes the arguments to the tool as
 ordinary Python values.
 
 ## Design Decisions
+
+**Per-task model routing.** The agent resolves a model per task role
+(`default`, `code`, `security`, `fast`, `summarize`, `vision`) rather than
+using one model for everything. The mapping comes from the local
+configuration file, so an operator can point code work at a code model and
+security explanations at a security model without changing code. The role
+that explains a tool result follows the tool, not the wording of the request.
+See [MODELS.md](MODELS.md).
 
 **Dispatch table instead of dynamic discovery.** `ToolController._dispatch`
 maps a stable tool name to `(instance, method)`. Tool names are therefore a

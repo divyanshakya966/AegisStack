@@ -31,6 +31,7 @@ class ToolController:
         config=None,
     ):
         self.config = config
+        self.role_callbacks: dict = {}
         if vector_memory is None and config is not None:
             vector_memory = VectorMemory(index_path=str(config.vector_index_path))
         self.vector_memory = vector_memory or VectorMemory()
@@ -78,11 +79,19 @@ class ToolController:
             "knowledge_search": ("knowledge_base", "search"),
         }
 
-    def set_llm(self, callback: Callable[[str], str]):
-        """Give tools access to the LLM (used for AI-assisted refactoring advice)."""
+    def set_llm(self, callback: Callable[[str], str], role_callbacks: Optional[dict] = None):
+        """Give tools access to the LLM.
+
+        `callback` is the default entry point. `role_callbacks` maps a task
+        role such as `code` to a callback bound to the model configured for
+        that role, so a specialised model can be used without changing the
+        tool itself.
+        """
         advisor = self.tools.get("refactor_advisor")
         if advisor is not None:
-            advisor.llm = callback
+            advisor.llm = self.role_callbacks.get("code", callback)
+        if role_callbacks:
+            self.role_callbacks = dict(role_callbacks)
 
     def run(self, tool_name: str, **params) -> str:
         """Execute a tool by name with given parameters."""

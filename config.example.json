@@ -1,0 +1,16 @@
+{
+  "_comment": "Copy this file to config.local.json and edit it. config.local.json is git-ignored, so your personal model choices and tokens stay private. Every key is optional; the environment overrides the file, and command-line flags override both.",
+  "model": "llama3",
+  "models": {
+    "default": "llama3",
+    "code": "codellama",
+    "security": "llama3",
+    "fast": "llama3:3b",
+    "summarize": "llama3:3b",
+    "vision": "llava"
+  },
+  "ollama_host": "http://localhost:11434",
+  "api_token": "",
+  "log_level": "INFO",
+  "log_format": "json"
+}

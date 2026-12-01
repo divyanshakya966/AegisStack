@@ -104,6 +104,20 @@ temporary filesystem for `/tmp`, all Linux capabilities dropped,
 `no-new-privileges`, resource limits, a health check and persistent volumes
 for state and reports.
 
+### Configuration
+
+Mount your own configuration file to override the image defaults:
+
+```bash
+docker run --rm \
+  -v "$PWD/config.local.json:/app/config.local.json:ro" \
+  -e AEGIS_CONFIG_FILE=/app/config.local.json \
+  aegisstack:1.1.0
+```
+
+The file is read-only inside the container and holds your model routing. Keep
+any token in it out of the image.
+
 ### Health checks
 
 The image defines a health check that polls `GET /health`. For a Kubernetes

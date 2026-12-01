@@ -39,6 +39,8 @@ HELP_TEXT = """
 ║ General                                              ║
 ║   help         Show this help                        ║
 ║   tools        List all available tools              ║
+║   models       Show model routing and local models   ║
+║   model <name> Set the default model                 ║
 ║   clear        Clear the screen                      ║
 ║   reset        Reset conversation context            ║
 ║   memory       Show memory statistics                ║
@@ -74,7 +76,7 @@ HELP_TEXT = """
 ║   read <file>         Read a file                    ║
 ║   run <command>       Run whitelisted command        ║
 ║   serve               Start the web dashboard        ║
-║   voice               Voice interface status          ║
+║   voice               Voice interface status         ║
 ╚══════════════════════════════════════════════════════╝
 
 Or just chat naturally — the AI will route your request!
@@ -118,6 +120,46 @@ class CLI:
             return False
         return answer in ("y", "yes")
 
+    def _show_models(self):
+        """Display the model routing and the models installed locally."""
+        from agent.config import MODEL_ROLES, discover_models
+
+        self._print("\nModel routing:", "bold cyan")
+        models = getattr(self.brain, "models", {}) or {}
+        for role in MODEL_ROLES:
+            selected = models.get(role) or getattr(self.brain, "model", "?")
+            marker = " *" if role == "default" else "  "
+            self._print(f"{marker} {role:10} {selected}")
+
+        config_file = getattr(getattr(self.brain, "config", None), "config_file", None)
+        if config_file:
+            self._print(f"\nConfig file: {config_file}", "dim")
+        else:
+            self._print("\nConfig file: none (using defaults and environment)", "dim")
+
+        available = discover_models(getattr(self.brain, "ollama_host", None))
+        if not available:
+            self._print("\nNo models found. Is Ollama running?", "yellow")
+            return
+
+        self._print("\nInstalled models:", "bold cyan")
+        for entry in available:
+            capabilities = ", ".join(entry["capabilities"]) or "completion"
+            self._print(
+                f"   {entry['name']:38} {entry['parameters']:>7}  "
+                f"{entry['size_gb']:>5} GB  ctx={entry['context_length']:<7} {capabilities}"
+            )
+        self._print("\nSwitch the default model with: model <name>", "dim")
+
+    def _set_model(self, name: str):
+        """Change the default model for the current session."""
+        if not name:
+            self._print("Usage: model <name>", "yellow")
+            return
+        self.brain.model = name
+        self.brain.models["default"] = name
+        self._print(f"Default model set to {name}", "green")
+
     def _read_file(self, path: str) -> str:
         """Read a file for analysis."""
         with open(path, "r", errors="replace") as f:
@@ -140,6 +182,14 @@ class CLI:
 
         if cmd == "tools":
             print(self.brain.tools.list_tools())
+            return True
+
+        if cmd == "models":
+            self._show_models()
+            return True
+
+        if cmd == "model":
+            self._set_model(arg)
             return True
 
         if cmd == "clear":

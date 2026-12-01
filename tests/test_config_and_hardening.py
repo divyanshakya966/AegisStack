@@ -17,16 +17,7 @@ from agent.config import (
     configure_logging,
     get_config,
     load_config,
-    reload_config,
 )
-
-
-@pytest.fixture(autouse=True)
-def reset_config_cache():
-    """Ensure each test starts with a clean configuration cache."""
-    reload_config()
-    yield
-    reload_config()
 
 
 @pytest.fixture

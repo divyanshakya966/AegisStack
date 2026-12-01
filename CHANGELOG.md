@@ -9,6 +9,20 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 ## [Unreleased]
 
 ### Added
+- Per-task model routing with roles for default, code, security, fast,
+  summarize and vision, resolved from a local configuration file
+- Local configuration file support through `config.local.json`,
+  `~/.config/aegisstack/config.json` or `AEGIS_CONFIG_FILE`, excluded from
+  version control so personal model choices and tokens stay private
+- `config.example.json` template and a `models` CLI command that shows the
+  routing together with the models installed locally
+- `model <name>` CLI command to switch the default model for a session
+- `--list-models` and `--show-config` entry point flags, the latter masking
+  secrets
+- `AEGIS_MODEL_ROLE` environment variable accepting `role=model` pairs
+- Ollama model discovery helper reporting parameter size, context length and
+  capabilities
+- Documentation for model evaluation and assignment in `docs/MODELS.md`
 - Environment-driven configuration in `agent/config.py` covering the model,
   Ollama host, data and report directories, API token, upload limit, rate
   limit and logging
@@ -33,6 +47,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 - `SUPPORT.md`, `VERSIONING.md` and `CODE_OF_CONDUCT.md`
 
 ### Changed
+- The agent routes tool results to the model that matches the task: security
+  tools are explained by the security model, code tools by the code model
+- The system prompt now forbids stating vulnerability details from memory and
+  requires the model to base security answers on tool output only
+- Reasoning models that return an empty answer are retried with a larger
+  output budget, and the reasoning text is used as a last resort
 - The dashboard DOM no longer builds markup with `innerHTML`, removing the
   injection path in the statistics and tool listings
 - The dashboard page now prompts for the API token when authentication is

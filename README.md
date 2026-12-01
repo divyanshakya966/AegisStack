@@ -107,6 +107,8 @@ Type `help` inside the session for the command list.
 |---------|-------------|
 | `help` | Show all commands |
 | `tools` | List available tools |
+| `models` | Show the model routing and the models installed locally |
+| `model <name>` | Switch the default model for this session |
 | `analyze <file>` | Analyse a log file for threats |
 | `nmap <file>` | Parse nmap scan output |
 | `pcap <file>` | Analyse a tshark/Wireshark text export |
@@ -152,6 +154,10 @@ python main.py --index .
 python main.py --export latest --formats md,html,pdf
 python main.py --monitor /var/log/auth.log --interval 10
 python main.py --serve --port 8000
+
+# Inspect the model setup
+python main.py --list-models
+python main.py --show-config
 ```
 
 ### Natural language
@@ -250,6 +256,42 @@ Every setting is environment-driven. The full reference is in
 | `AEGIS_LOG_FORMAT` | `json` | `json` or `text` |
 | `AEGIS_LOG_FILE` | unset | Additional log file |
 
+### Local model routing
+
+Different tasks can use different models. The mapping lives in
+`config.local.json`, which is git-ignored, so your choices and any token
+stored beside them stay out of the repository.
+
+```bash
+cp config.example.json config.local.json
+python main.py --list-models     # show the installed models and the routing
+python main.py --show-config     # show the resolved configuration, secrets masked
+```
+
+```json
+{
+  "model": "qwen3:4b",
+  "models": {
+    "default": "qwen3:4b",
+    "code": "qwen2.5-coder:7b",
+    "security": "qwen3:4b",
+    "fast": "qwen3:1.7b",
+    "summarize": "qwen3:1.7b",
+    "vision": "Qwen3.5-4B-Qwensploit:latest"
+  }
+}
+```
+
+The roles are `default`, `code`, `security`, `fast`, `summarize` and `vision`.
+The role that explains a tool result follows the tool, so security tools are
+explained by the security model and code tools by the code model.
+
+Inside an interactive session, `models` shows the routing and the installed
+models, and `model <name>` switches the default for that session.
+
+The guide for evaluating your own models and assigning the roles is in
+[docs/MODELS.md](docs/MODELS.md).
+
 ### Optional extras
 
 ```bash
@@ -328,6 +370,7 @@ percent across 214 passing tests. Details are in [docs/TESTING.md](docs/TESTING.
 | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | Components, data flows, trust boundaries, design decisions, extension points |
 | [docs/API.md](docs/API.md) | HTTP API reference with authentication, limits and examples |
 | [docs/CONFIGURATION.md](docs/CONFIGURATION.md) | Every environment variable and directory layout |
+| [docs/MODELS.md](docs/MODELS.md) | Per-task model routing, how to evaluate and assign your own local models |
 | [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) | Local, container, reverse proxy and systemd deployment, hardening checklist |
 | [docs/OPERATIONS.md](docs/OPERATIONS.md) | Observability, health probes, backup and restore, audit trail, troubleshooting |
 | [docs/TESTING.md](docs/TESTING.md) | Test strategy, coverage, writing tests, CI pipeline |

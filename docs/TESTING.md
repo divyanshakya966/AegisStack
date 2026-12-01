@@ -65,6 +65,7 @@ flake8 . --max-line-length=120 --extend-ignore=E203,W503
 | `tests/test_agent_infrastructure.py` | Memory, vector memory, knowledge base, reporting, monitoring, alerts |
 | `tests/test_cli_and_web.py` | CLI command routing and the dashboard API |
 | `tests/test_config_and_hardening.py` | Configuration, authentication, headers, rate limiting, upload limits |
+| `tests/test_model_routing.py` | Local configuration files, role routing, model discovery |
 
 ## Test Strategy
 

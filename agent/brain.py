@@ -41,11 +41,26 @@ Available tools:
 For general questions or explanations, respond in plain text.
 Always prioritize security. Never execute dangerous commands.
 Only emit one tool call at a time and always use valid JSON.
+Never state vulnerability details from memory. For any CVE, advisory or
+exploit detail, call vulnerability_explainer and base your answer only on
+what the tool returned.
+When you summarise a tool result, state only what the result contains and
+do not add conclusions that are not in it.
 """
 
 REPORT_TOOLS = {
     "log_analyzer", "nmap_parser", "pcap_parser", "code_reviewer",
     "refactor_advisor", "dependency_scanner", "sast_scanner", "vulnerability_explainer",
+}
+
+SECURITY_TOOLS = {
+    "log_analyzer", "nmap_parser", "pcap_parser", "vulnerability_explainer",
+    "password_checker", "dependency_scanner", "sast_scanner",
+}
+
+CODE_TOOLS = {
+    "code_reviewer", "refactor_advisor", "code_generator", "test_generator",
+    "project_scaffold",
 }
 
 MAX_HISTORY_MESSAGES = 20
@@ -64,6 +79,7 @@ class AgentBrain:
     ):
         self.config = config or get_config()
         self.model = model or self.config.model
+        self.models = dict(self.config.models or {})
         self.ollama_host = self.config.ollama_host.rstrip("/")
         self.verbose = verbose
         self.tools = ToolController(config=self.config)
@@ -71,8 +87,32 @@ class AgentBrain:
         self.conversation_history: List[Dict] = []
         self.confirm_callback = confirm_callback
         self.knowledge_base = knowledge_base
-        self.tools.set_llm(self._call_llm)
+        self.tools.set_llm(
+            self._call_llm,
+            {"code": self.llm_for("code"), "security": self.llm_for("security")},
+        )
         self._check_ollama()
+
+    def model_for(self, role: str = "default") -> str:
+        """Return the model assigned to a task role."""
+        if role in self.models:
+            return self.models[role]
+        if "default" in self.models:
+            return self.models["default"]
+        return self.model
+
+    def llm_for(self, role: str) -> Callable[[str], str]:
+        """Return a callable that talks to the model assigned to a role."""
+        return lambda message: self._call_llm(message, role=role)
+
+    @staticmethod
+    def role_for_tool(tool_name: str) -> str:
+        """Return the model role that should explain the result of a tool."""
+        if tool_name in SECURITY_TOOLS:
+            return "security"
+        if tool_name in CODE_TOOLS:
+            return "code"
+        return "default"
 
     def _check_ollama(self):
         """Verify Ollama is running and model is available."""
@@ -125,20 +165,39 @@ class AgentBrain:
             + "\n".join(snippets)
         )
 
-    def _call_llm(self, user_message: str) -> str:
-        """Send message to Ollama and get a response."""
+    def _call_llm(self, user_message: str, role: str = "default") -> str:
+        """Send message to Ollama and get a response using the model for a role.
+
+        Reasoning models can spend their whole output budget on internal
+        reasoning and return an empty answer. When that happens the request
+        is retried with a larger budget, and the reasoning text is used as a
+        last resort so the caller never receives an empty string.
+        """
         try:
             import requests
 
             payload = {
-                "model": self.model,
+                "model": self.model_for(role),
                 "messages": self._build_messages(user_message),
                 "stream": False,
             }
 
-            resp = requests.post(f"{self.ollama_host}/api/chat", json=payload, timeout=120)
-            resp.raise_for_status()
-            return resp.json()["message"]["content"]
+            response = requests.post(f"{self.ollama_host}/api/chat", json=payload, timeout=120)
+            response.raise_for_status()
+            message = response.json().get("message", {}) or {}
+            content = (message.get("content") or "").strip()
+            thinking = (message.get("thinking") or "").strip()
+
+            if not content and thinking:
+                payload["options"] = {"num_predict": 2048}
+                retry = requests.post(f"{self.ollama_host}/api/chat", json=payload, timeout=180)
+                retry.raise_for_status()
+                retried = retry.json().get("message", {}) or {}
+                content = (retried.get("content") or "").strip()
+                if not content:
+                    content = thinking
+
+            return content or "[LLM Error] the model returned an empty response"
 
         except Exception as e:
             return f"[LLM Error] {str(e)}"
@@ -240,7 +299,7 @@ class AgentBrain:
                 f"Tool '{tool_name}' returned:\n\n{tool_result}\n\n"
                 "Please summarize this result for the user."
             )
-            final_response = self._call_llm(follow_up)
+            final_response = self._call_llm(follow_up, role=self.role_for_tool(tool_name))
 
             self.conversation_history.append({"role": "user", "content": user_message})
             self.conversation_history.append({"role": "assistant", "content": final_response})
@@ -275,7 +334,8 @@ class AgentBrain:
         summary = self._call_llm(
             "Summarize the following conversation in at most 8 bullet points. "
             "Keep decisions, findings and open tasks.\n\n"
-            f"{transcript[:6000]}"
+            f"{transcript[:6000]}",
+            role="summarize",
         )
 
         if not summary or summary.startswith("[LLM Error]"):

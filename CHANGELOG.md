@@ -82,6 +82,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
   point, so `--version` and `GET /api/version` cannot drift apart
 - The release tag is signed with a cosign bundle over the tag object, because
   cosign 3 no longer accepts a `git+file://` reference
+- The package retention keeps the platform and attestation manifests that the
+  published images reference, so pruning never leaves a published tag pointing
+  at an incomplete image
 
 ### Security
 - Unhandled dashboard errors return a generic message and a request identifier

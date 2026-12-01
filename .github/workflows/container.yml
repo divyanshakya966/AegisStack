@@ -117,7 +117,8 @@ jobs:
 
   retention:
     name: Prune the superseded package versions
-    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    needs: build-and-push
+    if: always() && (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch')
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
@@ -129,20 +130,33 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           OWNER: ${{ github.repository_owner }}
           PACKAGE: ${{ github.event.repository.name }}
+          REGISTRY: ${{ env.REGISTRY }}
           KEEP_RECENT: "3"
         run: |
           python3 <<'PY'
+          import base64
           import json
           import os
           import re
+          import urllib.parse
           import urllib.request
 
           OWNER = os.environ["OWNER"]
           PACKAGE = os.environ["PACKAGE"]
+          REPOSITORY = f"{OWNER}/{PACKAGE}".lower()
           TOKEN = os.environ["GH_TOKEN"]
+          REGISTRY = os.environ.get("REGISTRY", "ghcr.io")
           KEEP_RECENT = max(int(os.environ.get("KEEP_RECENT", "3") or 0), 1)
           RELEASE_TAG = re.compile(r"^v?\d+\.\d+(\.\d+)?$")
           MOVING_TAGS = {"latest", "master", "main"}
+          ACCEPT = ", ".join(
+              [
+                  "application/vnd.oci.image.index.v1+json",
+                  "application/vnd.docker.distribution.manifest.list.v2+json",
+                  "application/vnd.oci.image.manifest.v1+json",
+                  "application/vnd.docker.distribution.manifest.v2+json",
+              ]
+          )
           API = "https://api.github.com"
 
           def api(path, method="GET"):
@@ -153,6 +167,24 @@ jobs:
               with urllib.request.urlopen(request) as response:
                   body = response.read()
                   return json.loads(body) if body else {}
+
+          def registry_token():
+              query = urllib.parse.urlencode(
+                  {"scope": f"repository:{REPOSITORY}:pull", "service": REGISTRY}
+              )
+              request = urllib.request.Request(f"https://{REGISTRY}/token?{query}")
+              credentials = base64.b64encode(f"{OWNER}:{TOKEN}".encode()).decode()
+              request.add_header("Authorization", f"Basic {credentials}")
+              with urllib.request.urlopen(request) as response:
+                  return json.load(response)["token"]
+
+          def children_of(digest, access):
+              request = urllib.request.Request(f"https://{REGISTRY}/v2/{REPOSITORY}/manifests/{digest}")
+              request.add_header("Authorization", f"Bearer {access}")
+              request.add_header("Accept", ACCEPT)
+              with urllib.request.urlopen(request) as response:
+                  payload = json.load(response)
+              return [entry.get("digest") for entry in payload.get("manifests") or [] if entry.get("digest")]
 
           def tags_of(version):
               container = (version.get("metadata") or {}).get("container") or {}
@@ -180,6 +212,21 @@ jobs:
           ordered = sorted(versions, key=lambda item: item.get("created_at") or "", reverse=True)
           recent_ids = {version["id"] for version in ordered[:KEEP_RECENT]}
 
+          roots = []
+          for version in ordered:
+              tags = tags_of(version)
+              published = [tag for tag in tags if tag in MOVING_TAGS or RELEASE_TAG.match(tag)]
+              if published or version["id"] in recent_ids:
+                  roots.append((version, tags, published))
+
+          access = registry_token()
+          referenced = set()
+          for version, _, _ in roots:
+              try:
+                  referenced.update(children_of(version.get("name"), access))
+              except Exception as error:
+                  print(f"could not resolve the children of {version.get('name')}: {error}")
+
           keep = []
           remove = []
           for version in ordered:
@@ -187,6 +234,8 @@ jobs:
               published = [tag for tag in tags if tag in MOVING_TAGS or RELEASE_TAG.match(tag)]
               if published or version["id"] in recent_ids:
                   keep.append((version, tags, published))
+              elif version.get("name") in referenced:
+                  keep.append((version, tags, ["referenced"]))
               else:
                   remove.append((version, tags))
 

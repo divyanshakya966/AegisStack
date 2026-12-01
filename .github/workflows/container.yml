@@ -156,7 +156,12 @@ jobs:
 
           def tags_of(version):
               container = (version.get("metadata") or {}).get("container") or {}
-              return sorted({tag.get("name") for tag in container.get("tags") or [] if tag.get("name")})
+              names = []
+              for tag in container.get("tags") or []:
+                  name = tag.get("name") if isinstance(tag, dict) else str(tag)
+                  if name:
+                      names.append(name)
+              return sorted(set(names))
 
           versions = []
           page = 1

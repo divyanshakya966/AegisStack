@@ -10,7 +10,6 @@ import pytest
 
 
 from ui.cli import CLI
-from ui.voice import VoiceInterface
 
 
 class FakeBrain:
@@ -255,12 +254,6 @@ def test_exit_command_stops_loop(cli):
 def test_cli_sets_confirmation_callback(cli):
     interface, brain = cli
     assert callable(brain.confirm_callback)
-
-
-def test_voice_summary_mentions_install():
-    summary = VoiceInterface().summary()
-    assert "Voice Interface" in summary
-    assert "pip install" in summary
 
 
 def test_web_dashboard_reports_missing_dependencies(monkeypatch):

@@ -21,12 +21,6 @@ rich>=15.0.0
 # Optional: Dependency auditing
 # pip-audit>=2.6.0
 
-# Optional: Voice interface
-# sounddevice>=0.4.6
-# numpy>=1.26.0
-# faster-whisper>=1.0.0
-# pyttsx3>=2.90
-
 # Optional: LangChain integration
 # langchain>=0.1.0
 # langchain-community>=0.0.10

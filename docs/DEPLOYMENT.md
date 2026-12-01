@@ -53,7 +53,6 @@ pip install -r requirements.txt
 pip install fastapi uvicorn python-multipart   # dashboard
 pip install bandit semgrep pip-audit            # SAST and dependency auditing
 pip install faiss-cpu chromadb                  # vector memory backends
-pip install sounddevice faster-whisper pyttsx3  # voice interface
 
 ollama pull llama3
 python main.py

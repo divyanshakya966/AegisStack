@@ -58,7 +58,7 @@ The design constraints are deliberate:
 | Supply chain | Dependency auditing (`pip-audit`, `npm audit`, bundled advisory database), SAST (Bandit, Semgrep, built-in patterns) |
 | Automation | Safe file reading, whitelisted command execution with confirmation gates, scheduled log monitoring, console/file/webhook alerting |
 | Memory | SQLite conversations and audit trail, vector memory with FAISS, ChromaDB or a dependency-free fallback, searchable project knowledge base |
-| Interfaces | Interactive CLI, one-shot CLI modes, local FastAPI dashboard, optional voice interface |
+| Interfaces | Interactive CLI, one-shot CLI modes, local FastAPI dashboard |
 | Reporting | Markdown, HTML and dependency-free PDF export, plus an OpenAPI-documented HTTP API |
 
 ## Quick Start
@@ -135,7 +135,6 @@ Type `help` inside the session for the command list.
 | `reports` | List stored reports |
 | `memory` | Show memory statistics |
 | `serve` | Start the local web dashboard |
-| `voice` | Show voice interface status |
 | `reset` | Clear conversation context |
 | `exit` | Exit the agent |
 
@@ -300,7 +299,6 @@ The guide for evaluating your own models and assigning the roles is in
 pip install fastapi uvicorn python-multipart httpx   # dashboard (httpx = test client)
 pip install bandit semgrep pip-audit                 # SAST and dependency auditing
 pip install faiss-cpu chromadb                       # vector memory backends
-pip install sounddevice faster-whisper pyttsx3       # voice interface
 ```
 
 Each extra degrades gracefully: without `faiss` the built-in vector store is

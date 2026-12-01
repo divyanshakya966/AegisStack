@@ -108,7 +108,6 @@ Current coverage is 72 percent, and CI fails the build below 70 percent.
 | `dev/sast_scanner.py` | 61% | The Bandit and Semgrep paths need those tools installed |
 | `security/vulnerability.py` | 58% | The live lookup path needs network access |
 | `ui/cli.py` | 63% | Interactive rendering paths are covered indirectly |
-| `ui/voice.py` | 41% | Requires the optional audio stack |
 | `main.py` | 37% | The entry point is covered by the CI smoke test |
 
 Coverage is reported per module so that a regression in a specific area is
@@ -186,7 +185,7 @@ kill %1
 - No property-based testing for the parsers.
 - No load or soak testing of the dashboard.
 - No fuzzing of the log and PCAP parsers with malformed input.
-- The optional backends (FAISS, ChromaDB, Bandit, Semgrep, pip-audit, Whisper)
-  are not exercised in CI because the packages are not installed there.
+- The optional backends (FAISS, ChromaDB, Bandit, Semgrep, pip-audit) are not
+  exercised in CI because the packages are not installed there.
 - No end-to-end test against a live Ollama instance; the inference contract is
   stubbed instead.

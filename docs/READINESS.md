@@ -52,7 +52,6 @@ requirements.
 | Vector memory | Ready | FAISS, ChromaDB and a dependency-free fallback |
 | Project knowledge base | Ready | |
 | Web dashboard | Ready with caveats | Single process, no multi-user support, no TLS of its own |
-| Voice interface | Experimental | Optional, low accuracy, not recommended for production use |
 | Natural-language routing | Ready with caveats | Accuracy depends entirely on the local model |
 
 ## Ready for Production Use

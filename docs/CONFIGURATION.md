@@ -152,7 +152,7 @@ The full model routing guide is in [MODELS.md](MODELS.md).
 ├── agent/            LLM orchestration, tools, memory, reporting
 ├── security/         Log, nmap, pcap, vulnerability and password analysis
 ├── dev/              Code review, generation, scaffolding, dependency and SAST scanning
-├── ui/               Interactive CLI and optional voice interface
+├── ui/               Interactive CLI
 ├── web/              FastAPI dashboard, templates and static assets
 ├── data/             Persistent state (git-ignored contents)
 ├── reports/          Exported reports (git-ignored contents)

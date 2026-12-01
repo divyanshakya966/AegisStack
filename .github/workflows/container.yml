@@ -236,6 +236,7 @@ jobs:
                   print(f"could not resolve the children of {version.get('name')}: {error}")
 
           protected = {version.get("name") for version, _, _ in roots} | referenced
+          aliases = {f"sha256-{digest.split(':', 1)[-1]}" for digest in protected}
 
           keep = []
           remove = []
@@ -246,6 +247,8 @@ jobs:
                   keep.append((version, tags, published or ["recent"]))
               elif version.get("name") in referenced:
                   keep.append((version, tags, ["referenced"]))
+              elif any(tag.startswith(tuple(aliases)) for tag in tags):
+                  keep.append((version, tags, ["referrers"]))
               else:
                   try:
                       subject = subject_of(version.get("name"), access)

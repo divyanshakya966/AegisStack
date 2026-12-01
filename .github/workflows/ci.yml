@@ -28,21 +28,22 @@ jobs:
     permissions:
       contents: read
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: Set up Python
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@v7
         with:
           python-version: "3.12"
           cache: pip
           cache-dependency-path: |
             requirements.txt
             requirements-dev.txt
+            requirements-web.txt
 
       - name: Install lint tooling
         run: |
           python -m pip install --upgrade pip
-          pip install flake8==7.1.1
+          pip install flake8==7.5.0
 
       - name: Run flake8
         run: |
@@ -71,32 +72,31 @@ jobs:
             python-version: "3.12"
     permissions:
       contents: read
+      id-token: write
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: Set up Python ${{ matrix.python-version }}
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@v7
         with:
           python-version: ${{ matrix.python-version }}
           cache: pip
           cache-dependency-path: |
             requirements.txt
             requirements-dev.txt
+            requirements-web.txt
 
       - name: Install dependencies
         run: |
           python -m pip install --upgrade pip
-          pip install -r requirements.txt -r requirements-dev.txt
-          pip install fastapi uvicorn python-multipart
+          pip install -r requirements-dev.txt
 
       - name: Run tests with coverage
-        run: |
-          pytest tests/ -v --cov=. --cov-report=xml --cov-report=term-missing \
-            --cov-fail-under=${{ env.COVERAGE_MIN }}
+        run: pytest tests/ -v --cov=. --cov-report=xml --cov-report=term-missing --cov-fail-under=${{ env.COVERAGE_MIN }}
 
       - name: Upload coverage artifact
         if: matrix.os == 'ubuntu-latest' && matrix.python-version == '3.12'
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: coverage-xml
           path: coverage.xml
@@ -104,10 +104,11 @@ jobs:
 
       - name: Upload coverage to Codecov
         if: matrix.os == 'ubuntu-latest' && matrix.python-version == '3.12'
-        uses: codecov/codecov-action@v4
+        uses: codecov/codecov-action@v5
         with:
           files: ./coverage.xml
           token: ${{ secrets.CODECOV_TOKEN }}
+          use_oidc: true
           fail_ci_if_error: false
           verbose: false
 
@@ -118,46 +119,48 @@ jobs:
     permissions:
       contents: read
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: Set up Python
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@v7
         with:
           python-version: "3.12"
           cache: pip
           cache-dependency-path: |
             requirements.txt
             requirements-dev.txt
+            requirements-web.txt
 
       - name: Install dependencies
         run: |
           python -m pip install --upgrade pip
-          pip install -r requirements.txt -r requirements-dev.txt
-          pip install fastapi uvicorn python-multipart
+          pip install -r requirements-dev.txt
 
       - name: Verify the one-shot CLI modes
+        shell: bash
         run: |
           set -euo pipefail
-          mkdir -p .tmp
-          printf 'Jan 15 14:01:22 server sshd[1]: Failed password for root from 10.0.0.1 port 22 ssh2\n' > .tmp/auth.log
-          printf 'import os\nos.system("rm -rf /")\n' > .tmp/app.py
-          python main.py --analyze-log .tmp/auth.log > .tmp/log-report.txt
-          python main.py --review-code .tmp/app.py > .tmp/code-report.txt
-          python main.py --cve CVE-2021-44228 > .tmp/cve-report.txt
-          python main.py --refactor .tmp/app.py > .tmp/refactor-report.txt
-          python main.py --deps . > .tmp/deps-report.txt
-          python main.py --sast . > .tmp/sast-report.txt
-          grep -q "SSH Brute Force" .tmp/log-report.txt
-          grep -q "CVE-2021-44228" .tmp/cve-report.txt
-          test -s .tmp/code-report.txt
-          test -s .tmp/refactor-report.txt
-          test -s .tmp/deps-report.txt
-          test -s .tmp/sast-report.txt
+          mkdir -p tmp
+          printf 'Jan 15 14:01:22 server sshd[1]: Failed password for root from 10.0.0.1 port 22 ssh2\n' > tmp/auth.log
+          printf 'import os\nos.system("rm -rf /")\n' > tmp/app.py
+          python main.py --analyze-log tmp/auth.log > tmp/log-report.txt
+          python main.py --review-code tmp/app.py > tmp/code-report.txt
+          python main.py --cve CVE-2021-44228 > tmp/cve-report.txt
+          python main.py --refactor tmp/app.py > tmp/refactor-report.txt
+          python main.py --deps . > tmp/deps-report.txt
+          python main.py --sast . > tmp/sast-report.txt
+          grep -q "SSH Brute Force" tmp/log-report.txt
+          grep -q "CVE-2021-44228" tmp/cve-report.txt
+          test -s tmp/code-report.txt
+          test -s tmp/refactor-report.txt
+          test -s tmp/deps-report.txt
+          test -s tmp/sast-report.txt
 
       - name: Verify report export
+        shell: bash
         run: |
           set -euo pipefail
-          python main.py --export latest --formats md,html,pdf > .tmp/export.txt || true
+          python main.py --export latest --formats md,html,pdf > tmp/export.txt || true
           python -c "
           from agent.reporter import ReportExporter
           result = ReportExporter().export('threat summary', title='CI Report', formats=['md', 'html', 'pdf'])
@@ -166,6 +169,7 @@ jobs:
           "
 
       - name: Verify the dashboard serves its own assets
+        shell: bash
         run: |
           set -euo pipefail
           python -m uvicorn web.app:create_app --factory --host 127.0.0.1 --port 8099 &
@@ -182,10 +186,10 @@ jobs:
 
       - name: Upload smoke test artifacts
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: smoke-test-output
-          path: .tmp
+          path: tmp
           retention-days: 7
 
   container:
@@ -197,13 +201,13 @@ jobs:
       contents: read
       security-events: write
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: Set up Docker Buildx
-        uses: docker/setup-buildx-action@v3
+        uses: docker/setup-buildx-action@v4
 
       - name: Build the image
-        uses: docker/build-push-action@v6
+        uses: docker/build-push-action@v7
         with:
           context: .
           push: false
@@ -213,12 +217,18 @@ jobs:
           cache-to: type=gha,mode=max
 
       - name: Inspect the image
+        shell: bash
         run: |
-          docker image inspect aegisstack:ci --format '{{json .Config.User}}' | grep -qv '^""$'
+          set -euo pipefail
+          user="$(docker image inspect aegisstack:ci --format '{{.Config.User}}')"
+          if [ -z "$user" ] || [ "$user" = "root" ] || [ "$user" = "0" ]; then
+            echo "the image must not run as root (got '$user')" >&2
+            exit 1
+          fi
           docker run --rm aegisstack:ci python -c "import agent; print('container import ok')"
 
       - name: Scan the image with Trivy
-        uses: aquasecurity/trivy-action@0.28.0
+        uses: aquasecurity/trivy-action@v0.36.0
         with:
           image-ref: aegisstack:ci
           format: table
@@ -228,7 +238,7 @@ jobs:
 
       - name: Upload image scan results
         if: always()
-        uses: aquasecurity/trivy-action@0.28.0
+        uses: aquasecurity/trivy-action@v0.36.0
         with:
           image-ref: aegisstack:ci
           format: sarif
@@ -237,7 +247,7 @@ jobs:
 
       - name: Upload SARIF to GitHub code scanning
         if: always()
-        uses: github/codeql-action/upload-sarif@v3
+        uses: github/codeql-action/upload-sarif@v4
         with:
           sarif_file: trivy-results.sarif
           category: trivy-container

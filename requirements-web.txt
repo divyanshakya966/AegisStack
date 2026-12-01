@@ -1,0 +1,7 @@
+# Web dashboard runtime (optional for the CLI, required by the dashboard)
+#
+# The floors below are the oldest releases that are free of known advisories
+# and still support Python 3.10, the minimum version of this project.
+fastapi>=0.140.0
+uvicorn>=0.40.0
+python-multipart>=0.0.31

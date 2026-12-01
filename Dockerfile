@@ -30,10 +30,14 @@ WORKDIR /app
 RUN groupadd --system --gid 10001 aegis \
     && useradd --system --uid 10001 --gid aegis --home-dir /app --shell /usr/sbin/nologin aegis
 
-COPY requirements.txt ./
-RUN python -m pip install --upgrade pip \
-    && pip install --no-cache-dir -r requirements.txt \
-    && pip install --no-cache-dir fastapi uvicorn python-multipart \
+RUN apt-get update \
+    && apt-get upgrade -y --no-install-recommends \
+    && rm -rf /var/lib/apt/lists/*
+
+COPY requirements.txt requirements-web.txt ./
+RUN python -m pip install --upgrade pip setuptools \
+    && pip install --no-cache-dir -r requirements.txt -r requirements-web.txt \
+    && pip uninstall -y pip \
     && rm -rf /root/.cache
 
 COPY agent/ ./agent/

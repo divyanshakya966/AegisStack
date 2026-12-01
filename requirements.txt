@@ -1,13 +1,13 @@
 # Core
-requests>=2.31.0
+requests>=2.33.0
 
 # UI
-rich>=13.0.0
+rich>=15.0.0
 
-# Web dashboard (optional)
-# fastapi>=0.110.0
-# uvicorn>=0.27.0
-# python-multipart>=0.0.9
+# Optional: Web dashboard runtime (see requirements-web.txt)
+# fastapi>=0.140.0
+# uvicorn>=0.40.0
+# python-multipart>=0.0.31
 
 # Optional: Vector memory backends
 # faiss-cpu>=1.7.4

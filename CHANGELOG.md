@@ -75,6 +75,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
   builds the release notes from the changelog section of the released version
 - The version is declared once in `agent/config.py` and imported by the entry
   point, so `--version` and `GET /api/version` cannot drift apart
+- The release tag is signed with a cosign bundle over the tag object, because
+  cosign 3 no longer accepts a `git+file://` reference
 
 ### Security
 - Unhandled dashboard errors return a generic message and a request identifier

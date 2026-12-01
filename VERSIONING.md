@@ -56,12 +56,24 @@ Each tagged release produces:
 | Container image | Multi-architecture image in GHCR, scanned with Trivy |
 | SBOM | SPDX JSON attached to the release |
 | Signature | cosign signature and attestation for the image and the release |
+| Tag signature | cosign bundle over the git tag object, attached to the release |
 | Build provenance | Attestation recorded by the container build |
 
 Verify an image signature with:
 
 ```bash
 cosign verify ghcr.io/divyanshakya966/aegisstack:1.2.0
+```
+
+Verify the signature of a release tag with:
+
+```bash
+git cat-file tag v1.2.0 > tag-object.bin
+cosign verify-blob \
+  --bundle aegisstack-1.2.0-tag.bundle \
+  --certificate-identity "https://github.com/divyanshakya966/AegisStack/.github/workflows/release.yml@refs/tags/v1.2.0" \
+  --certificate-oidc-issuer "https://token.actions.githubusercontent.com" \
+  tag-object.bin
 ```
 
 ## Deprecation

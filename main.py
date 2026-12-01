@@ -4,6 +4,7 @@ AegisStack command-line entry point.
 """
 
 import argparse
+import contextlib
 import logging
 import sys
 
@@ -176,10 +177,8 @@ def _use_console_safe_encoding():
     for stream in (sys.stdout, sys.stderr):
         reconfigure = getattr(stream, "reconfigure", None)
         if reconfigure is not None:
-            try:
+            with contextlib.suppress(AttributeError, ValueError, OSError):
                 reconfigure(errors="replace")
-            except (AttributeError, ValueError, OSError):
-                pass
 
 
 def main():

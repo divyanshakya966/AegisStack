@@ -28,6 +28,11 @@ LINES_PER_PAGE = int((PAGE_HEIGHT - 2 * MARGIN) / LINE_HEIGHT)
 MAX_CHARS_PER_LINE = 95
 
 
+def _log_safe(value: object) -> str:
+    """Return a value that cannot forge additional log entries."""
+    return str(value).replace("\r\n", " ").replace("\n", " ").replace("\r", " ")
+
+
 class ReportExporter:
     """Export textual reports to Markdown, HTML and PDF."""
 
@@ -78,7 +83,7 @@ class ReportExporter:
                         }
                     )
                 except Exception:
-                    LOG.exception("exporting the %s report failed", fmt)
+                    LOG.exception("exporting the %s report failed", _log_safe(fmt))
                     results.append({"format": fmt, "error": "The report could not be written."})
             else:
                 results.append(

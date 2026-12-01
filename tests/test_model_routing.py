@@ -195,20 +195,11 @@ def test_discover_models_parses_the_ollama_response(clean_env, monkeypatch):
     assert models[0]["size_gb"] == 2.0
 
 
-class _FakeTools:
-    _dispatch = {}
-
-    def set_llm(self, callback, role_callbacks=None):
-        self.callback = callback
-        self.role_callbacks = role_callbacks or {}
-
-
 class _RoutingBrain(AgentBrain):
     """Brain stub that records which model each role resolves to."""
 
     def __init__(self, config):
         super().__init__(config=config, use_memory=False)
-        self.tools = _FakeTools()
 
     def _check_ollama(self):
         return None

@@ -4,6 +4,7 @@ AegisStack command-line entry point.
 """
 
 import argparse
+import contextlib
 import logging
 import sys
 
@@ -33,7 +34,7 @@ Examples:
   python main.py --index .
   python main.py --monitor /var/log/auth.log --interval 10
   python main.py --serve                # Local web dashboard
-        """
+        """,
     )
     parser.add_argument("--model", default=None, help="Ollama model to use (default: llama3 or AEGIS_MODEL)")
     parser.add_argument("--analyze-log", metavar="FILE", help="Analyze a log file directly")
@@ -104,9 +105,6 @@ def run_one_shot(args, brain):
 
     if args.export:
         formats = [f.strip() for f in args.formats.split(",") if f.strip()]
-        content = None
-        title = "Security Report"
-        report_type = "report"
 
         if args.export in ("latest", ""):
             if not brain.memory:
@@ -126,13 +124,15 @@ def run_one_shot(args, brain):
             title = args.export
             report_type = "file"
 
-        print(brain.run_tool(
-            "report_exporter",
-            content=content,
-            title=title,
-            report_type=report_type,
-            formats=formats,
-        ))
+        print(
+            brain.run_tool(
+                "report_exporter",
+                content=content,
+                title=title,
+                report_type=report_type,
+                formats=formats,
+            )
+        )
         return True
 
     if args.index:
@@ -172,7 +172,17 @@ def print_available_models(config):
     print("\n* default role. Edit config.local.json or set AEGIS_MODEL_ROLE to change.")
 
 
+def _use_console_safe_encoding():
+    """Avoid UnicodeEncodeError when the console cannot represent a symbol."""
+    for stream in (sys.stdout, sys.stderr):
+        reconfigure = getattr(stream, "reconfigure", None)
+        if reconfigure is not None:
+            with contextlib.suppress(AttributeError, ValueError, OSError):
+                reconfigure(errors="replace")
+
+
 def main():
+    _use_console_safe_encoding()
     args = parse_args()
     config = get_config()
     if args.model:

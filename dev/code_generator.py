@@ -163,7 +163,7 @@ if __name__ == "__main__":
 ''',
     },
     "javascript": {
-        "express_api": '''/**
+        "express_api": """/**
  * {description}
  * Express.js REST API
  */
@@ -208,10 +208,10 @@ app.use((err, req, res, next) => {{
 app.listen(PORT, '127.0.0.1', () => {{
     console.log(`Server running on http://127.0.0.1:${{PORT}}`);
 }});
-''',
+""",
     },
     "c": {
-        "basic": '''/**
+        "basic": """/**
  * {description}
  * Generated: {date}
  */
@@ -251,7 +251,7 @@ int main(int argc, char *argv[]) {{
     printf("Result: %s\\n", output);
     return EXIT_SUCCESS;
 }}
-''',
+""",
     },
 }
 

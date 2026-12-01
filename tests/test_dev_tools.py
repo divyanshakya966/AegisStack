@@ -122,11 +122,7 @@ def test_detects_long_parameter_list(advisor):
 
 
 def test_clean_code_reports_no_issues(advisor):
-    code = (
-        "def greet(name: str) -> str:\n"
-        '    """Return a greeting."""\n'
-        "    return f'Hello {name}'\n"
-    )
+    code = "def greet(name: str) -> str:\n" '    """Return a greeting."""\n' "    return f'Hello {name}'\n"
     result = advisor.analyze(code, "greet.py")
     assert "maintainable" in result or "No refactoring issues" in result
 
@@ -151,10 +147,21 @@ def tools():
 
 def test_all_documented_tools_registered(tools):
     expected = {
-        "log_analyzer", "nmap_parser", "pcap_parser", "vulnerability_explainer",
-        "password_checker", "code_reviewer", "code_generator", "test_generator",
-        "project_scaffold", "dependency_scanner", "sast_scanner", "refactor_advisor",
-        "report_exporter", "file_reader", "command_runner",
+        "log_analyzer",
+        "nmap_parser",
+        "pcap_parser",
+        "vulnerability_explainer",
+        "password_checker",
+        "code_reviewer",
+        "code_generator",
+        "test_generator",
+        "project_scaffold",
+        "dependency_scanner",
+        "sast_scanner",
+        "refactor_advisor",
+        "report_exporter",
+        "file_reader",
+        "command_runner",
     }
     assert expected.issubset(set(tools._dispatch.keys()))
 
@@ -171,7 +178,23 @@ def test_run_tool_dispatches(tools):
 
 def test_run_tool_reports_parameter_errors(tools):
     result = tools.run("password_checker", unexpected_argument="x")
-    assert "parameter error" in result
+    assert "invalid parameters" in result
+    assert "unexpected_argument" not in result
+
+
+def test_run_tool_hides_internal_failures(tools, monkeypatch):
+    class _Exploding:
+        def explode(self, **params):
+            raise RuntimeError("secret detail /etc/shadow")
+
+    monkeypatch.setitem(tools.tools, "password_checker", _Exploding())
+    monkeypatch.setitem(tools._dispatch, "password_checker", ("password_checker", "explode"))
+
+    result = tools.run("password_checker", password="x")
+
+    assert "failed" in result
+    assert "secret detail" not in result
+    assert "/etc/shadow" not in result
 
 
 def test_list_tools_mentions_new_tools(tools):

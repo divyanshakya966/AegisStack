@@ -13,7 +13,6 @@ import subprocess
 from datetime import datetime
 from typing import Dict, List, Optional, Tuple
 
-
 # Bundled advisory database used when no live scanner is available.
 # Each entry maps a package name to (vulnerable ranges, fixed version, advisory id).
 PIP_ADVISORIES: Dict[str, List[Tuple[str, str, str]]] = {
@@ -197,8 +196,13 @@ class DependencyScanner:
 
     def _scan_python_manifest(self, manifest_path: str, offline: bool) -> Dict:
         packages = self._parse_requirements(manifest_path)
-        result = {"ecosystem": "pip", "manifest": manifest_path, "dependencies": len(packages),
-                  "findings": [], "source": "bundled database"}
+        result = {
+            "ecosystem": "pip",
+            "manifest": manifest_path,
+            "dependencies": len(packages),
+            "findings": [],
+            "source": "bundled database",
+        }
 
         if not offline and shutil.which("pip-audit"):
             findings = self._run_pip_audit(manifest_path)
@@ -210,14 +214,16 @@ class DependencyScanner:
         for name, version in packages.items():
             for constraint, fixed, advisory in PIP_ADVISORIES.get(name.lower(), []):
                 if self._version_lt(version, self._parse_constraint(constraint)):
-                    result["findings"].append({
-                        "package": name,
-                        "version": version,
-                        "advisory": advisory,
-                        "severity": SEVERITY_BY_CVE.get(advisory, "HIGH"),
-                        "fixed_in": fixed,
-                        "description": f"{name} {version} is affected by {advisory}. Upgrade to {fixed} or later.",
-                    })
+                    result["findings"].append(
+                        {
+                            "package": name,
+                            "version": version,
+                            "advisory": advisory,
+                            "severity": SEVERITY_BY_CVE.get(advisory, "HIGH"),
+                            "fixed_in": fixed,
+                            "description": f"{name} {version} is affected by {advisory}. Upgrade to {fixed} or later.",
+                        }
+                    )
 
         return result
 
@@ -266,14 +272,16 @@ class DependencyScanner:
         for dependency in payload.get("dependencies", []):
             for vuln in dependency.get("vulns", []) or []:
                 fix_versions = vuln.get("fix_versions") or []
-                findings.append({
-                    "package": dependency.get("name", "?"),
-                    "version": dependency.get("version", "?"),
-                    "advisory": vuln.get("id", "?"),
-                    "severity": self._severity_from_pip_audit(vuln),
-                    "fixed_in": ", ".join(fix_versions) if fix_versions else "n/a",
-                    "description": (vuln.get("description") or vuln.get("id", "")).strip()[:300],
-                })
+                findings.append(
+                    {
+                        "package": dependency.get("name", "?"),
+                        "version": dependency.get("version", "?"),
+                        "advisory": vuln.get("id", "?"),
+                        "severity": self._severity_from_pip_audit(vuln),
+                        "fixed_in": ", ".join(fix_versions) if fix_versions else "n/a",
+                        "description": (vuln.get("description") or vuln.get("id", "")).strip()[:300],
+                    }
+                )
         return findings
 
     @staticmethod
@@ -296,24 +304,32 @@ class DependencyScanner:
             content = ""
 
         packages = {}
-        for match in re.finditer(r"^\s*([A-Za-z0-9_.\-]+)\s*(?:\[[^\]]*\])?\s*[>=<~!]*=?\s*([0-9][A-Za-z0-9.\-]*)",
-                                 content, re.MULTILINE):
+        for match in re.finditer(
+            r"^\s*([A-Za-z0-9_.\-]+)\s*(?:\[[^\]]*\])?\s*[>=<~!]*=?\s*([0-9][A-Za-z0-9.\-]*)", content, re.MULTILINE
+        ):
             packages[match.group(1)] = match.group(2)
 
-        result = {"ecosystem": "pip", "manifest": manifest_path, "dependencies": len(packages),
-                  "findings": [], "source": "bundled database"}
+        result = {
+            "ecosystem": "pip",
+            "manifest": manifest_path,
+            "dependencies": len(packages),
+            "findings": [],
+            "source": "bundled database",
+        }
 
         for name, version in packages.items():
             for constraint, fixed, advisory in PIP_ADVISORIES.get(name.lower(), []):
                 if self._version_lt(version, self._parse_constraint(constraint)):
-                    result["findings"].append({
-                        "package": name,
-                        "version": version,
-                        "advisory": advisory,
-                        "severity": SEVERITY_BY_CVE.get(advisory, "HIGH"),
-                        "fixed_in": fixed,
-                        "description": f"{name} {version} is affected by {advisory}. Upgrade to {fixed} or later.",
-                    })
+                    result["findings"].append(
+                        {
+                            "package": name,
+                            "version": version,
+                            "advisory": advisory,
+                            "severity": SEVERITY_BY_CVE.get(advisory, "HIGH"),
+                            "fixed_in": fixed,
+                            "description": f"{name} {version} is affected by {advisory}. Upgrade to {fixed} or later.",
+                        }
+                    )
         return result
 
     def _scan_node_manifest(self, manifest_path: str, offline: bool) -> Dict:
@@ -321,15 +337,26 @@ class DependencyScanner:
             with open(manifest_path, "r", errors="replace") as f:
                 payload = json.load(f)
         except Exception as e:
-            return {"ecosystem": "npm", "manifest": manifest_path, "dependencies": 0,
-                    "findings": [], "source": "unreadable", "error": str(e)}
+            return {
+                "ecosystem": "npm",
+                "manifest": manifest_path,
+                "dependencies": 0,
+                "findings": [],
+                "source": "unreadable",
+                "error": str(e),
+            }
 
         dependencies = {}
         dependencies.update(payload.get("dependencies") or {})
         dependencies.update(payload.get("devDependencies") or {})
 
-        result = {"ecosystem": "npm", "manifest": manifest_path, "dependencies": len(dependencies),
-                  "findings": [], "source": "bundled database"}
+        result = {
+            "ecosystem": "npm",
+            "manifest": manifest_path,
+            "dependencies": len(dependencies),
+            "findings": [],
+            "source": "bundled database",
+        }
 
         if not offline and shutil.which("npm"):
             findings = self._run_npm_audit(manifest_path)
@@ -342,17 +369,18 @@ class DependencyScanner:
             version = self._extract_npm_version(spec)
             for constraint, fixed, advisory in NPM_ADVISORIES.get(name.lower(), []):
                 if self._version_lt(version, self._parse_constraint(constraint)):
-                    result["findings"].append({
-                        "package": name,
-                        "version": version or str(spec),
-                        "advisory": advisory,
-                        "severity": SEVERITY_BY_CVE.get(advisory, "HIGH"),
-                        "fixed_in": fixed,
-                        "description": (
-                            f"{name} {version or spec} is affected by {advisory}. "
-                            f"Upgrade to {fixed} or later."
-                        ),
-                    })
+                    result["findings"].append(
+                        {
+                            "package": name,
+                            "version": version or str(spec),
+                            "advisory": advisory,
+                            "severity": SEVERITY_BY_CVE.get(advisory, "HIGH"),
+                            "fixed_in": fixed,
+                            "description": (
+                                f"{name} {version or spec} is affected by {advisory}. " f"Upgrade to {fixed} or later."
+                            ),
+                        }
+                    )
 
         return result
 
@@ -400,17 +428,19 @@ class DependencyScanner:
             elif isinstance(fix_available, bool):
                 fixed_in = "available" if fix_available else "n/a"
 
-            findings.append({
-                "package": name,
-                "version": entry.get("range", ""),
-                "advisory": ", ".join(a for a in advisories if a) or name,
-                "severity": severity if severity != "UNKNOWN" else "UNKNOWN",
-                "fixed_in": fixed_in,
-                "description": (
+            findings.append(
+                {
+                    "package": name,
+                    "version": entry.get("range", ""),
+                    "advisory": ", ".join(a for a in advisories if a) or name,
+                    "severity": severity if severity != "UNKNOWN" else "UNKNOWN",
+                    "fixed_in": fixed_in,
+                    "description": (
                         f"{name} ({entry.get('range', '')}) — {severity.lower()} severity "
                         "issue reported by npm audit."
                     ),
-            })
+                }
+            )
         return findings
 
     @staticmethod
@@ -468,8 +498,7 @@ class DependencyScanner:
                     severity = finding.get("severity", "UNKNOWN")
                     icon = {"CRITICAL": "🔴", "HIGH": "🟠", "MEDIUM": "🟡", "LOW": "🔵"}.get(severity, "⚪")
                     report.append(
-                        f"\n{icon} {finding['package']} {finding['version']} — "
-                        f"{finding['advisory']} [{severity}]"
+                        f"\n{icon} {finding['package']} {finding['version']} — " f"{finding['advisory']} [{severity}]"
                     )
                     report.append(f"   {finding['description']}")
                     report.append(f"   Fix: upgrade to {finding.get('fixed_in', 'n/a')}")

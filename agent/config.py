@@ -199,9 +199,20 @@ def load_config_file(path: Optional[Path] = None) -> Dict[str, Any]:
         return {}
 
     valid = {
-        "model", "models", "ollama_host", "data_dir", "reports_dir", "api_token",
-        "cors_origins", "max_upload_bytes", "rate_limit_per_minute", "log_level",
-        "log_format", "log_file", "host", "port",
+        "model",
+        "models",
+        "ollama_host",
+        "data_dir",
+        "reports_dir",
+        "api_token",
+        "cors_origins",
+        "max_upload_bytes",
+        "rate_limit_per_minute",
+        "log_level",
+        "log_format",
+        "log_file",
+        "host",
+        "port",
     }
     settings: Dict[str, Any] = {}
     for key, value in raw.items():
@@ -234,19 +245,14 @@ def load_config(overrides: Optional[Dict[str, Any]] = None) -> Config:
     config_file = find_config_file()
     file_settings = load_config_file(config_file)
 
-    data_dir = Path(
-        _env("AEGIS_DATA_DIR", str(file_settings.get("data_dir") or PROJECT_ROOT / "data"))
-    ).expanduser()
+    data_dir = Path(_env("AEGIS_DATA_DIR", str(file_settings.get("data_dir") or PROJECT_ROOT / "data"))).expanduser()
     reports_dir = Path(
         _env("AEGIS_REPORTS_DIR", str(file_settings.get("reports_dir") or Path.cwd() / "reports"))
     ).expanduser()
     log_file_raw = _env("AEGIS_LOG_FILE", file_settings.get("log_file"))
 
     file_models = file_settings.get("models") or {}
-    env_models = {
-        role: value
-        for role, value in _parse_env_models().items()
-    }
+    env_models = {role: value for role, value in _parse_env_models().items()}
 
     config = Config(
         model=_env(
@@ -268,12 +274,8 @@ def load_config(overrides: Optional[Dict[str, Any]] = None) -> Config:
             "AEGIS_RATE_LIMIT_PER_MINUTE",
             int(file_settings.get("rate_limit_per_minute") or DEFAULT_RATE_LIMIT_PER_MINUTE),
         ),
-        log_level=str(
-            _env("LOG_LEVEL", file_settings.get("log_level") or DEFAULT_LOG_LEVEL)
-        ).upper(),
-        log_format=str(
-            _env("AEGIS_LOG_FORMAT", file_settings.get("log_format") or "json")
-        ).lower(),
+        log_level=str(_env("LOG_LEVEL", file_settings.get("log_level") or DEFAULT_LOG_LEVEL)).upper(),
+        log_format=str(_env("AEGIS_LOG_FORMAT", file_settings.get("log_format") or "json")).lower(),
         log_file=Path(log_file_raw).expanduser() if log_file_raw else None,
         host=_env("AEGIS_HOST", file_settings.get("host") or "127.0.0.1"),
         port=_env_int("AEGIS_PORT", int(file_settings.get("port") or 8000), minimum=1),
@@ -336,7 +338,7 @@ def discover_models(ollama_host: Optional[str] = None, timeout: int = 5) -> List
                 "parameters": details.get("parameter_size", "?"),
                 "context_length": details.get("context_length", 0),
                 "capabilities": entry.get("capabilities", []) or [],
-                "size_gb": round(entry.get("size", 0) / (1024 ** 3), 2),
+                "size_gb": round(entry.get("size", 0) / (1024**3), 2),
             }
         )
     return sorted(models, key=lambda item: item["name"].lower())

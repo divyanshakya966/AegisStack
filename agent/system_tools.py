@@ -6,20 +6,43 @@ import os
 import re
 import subprocess
 
-
 # Security whitelist - only these commands can be run
 ALLOWED_COMMANDS = {
-    "ls", "pwd", "whoami", "id", "uname", "uptime", "df", "du",
-    "free", "top", "ps", "netstat", "ss", "ifconfig", "ip", "ping",
-    "date", "hostname", "env", "echo", "cat", "head", "tail", "wc",
-    "find", "grep", "which", "whereis", "file", "stat"
+    "ls",
+    "pwd",
+    "whoami",
+    "id",
+    "uname",
+    "uptime",
+    "df",
+    "du",
+    "free",
+    "top",
+    "ps",
+    "netstat",
+    "ss",
+    "ifconfig",
+    "ip",
+    "ping",
+    "date",
+    "hostname",
+    "env",
+    "echo",
+    "cat",
+    "head",
+    "tail",
+    "wc",
+    "find",
+    "grep",
+    "which",
+    "whereis",
+    "file",
+    "stat",
 }
 
 # Commands that may be slow, read sensitive data or have side effects.
 # These require an explicit confirmation before they are executed.
-SENSITIVE_COMMANDS = {
-    "find", "grep", "env", "cat", "head", "tail", "du", "ping", "top", "stat"
-}
+SENSITIVE_COMMANDS = {"find", "grep", "env", "cat", "head", "tail", "du", "ping", "top", "stat"}
 
 # Paths that expose credentials or other sensitive material.
 SENSITIVE_PATH_PATTERN = re.compile(
@@ -115,12 +138,7 @@ class SystemTools:
             )
 
         try:
-            result = subprocess.run(
-                command.split(),
-                capture_output=True,
-                text=True,
-                timeout=15
-            )
+            result = subprocess.run(command.split(), capture_output=True, text=True, timeout=15)
             output = result.stdout.strip()
             error = result.stderr.strip()
             if error:

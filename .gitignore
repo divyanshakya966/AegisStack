@@ -51,6 +51,9 @@ Thumbs.db
 reports/
 *.pdf
 
+# CI scratch space
+tmp/
+
 # Sensitive scan outputs (never commit)
 scans/
 *.nmap

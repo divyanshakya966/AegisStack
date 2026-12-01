@@ -6,7 +6,6 @@ import re
 from typing import List, Dict
 from datetime import datetime
 
-
 PORT_RISK = {
     21: ("FTP", "HIGH", "Clear-text protocol. Use SFTP instead."),
     22: ("SSH", "LOW", "Secure shell - verify key-based auth is enforced."),
@@ -64,13 +63,15 @@ class NmapParser:
         pattern = re.compile(r"(\d+)/(tcp|udp)\s+(open|filtered|closed)\s+(\S+)(?:\s+(.*))?")
         for match in pattern.finditer(text):
             port_num = int(match.group(1))
-            ports.append({
-                "port": port_num,
-                "protocol": match.group(2),
-                "state": match.group(3),
-                "service": match.group(4),
-                "version": (match.group(5) or "").strip(),
-            })
+            ports.append(
+                {
+                    "port": port_num,
+                    "protocol": match.group(2),
+                    "state": match.group(3),
+                    "service": match.group(4),
+                    "version": (match.group(5) or "").strip(),
+                }
+            )
         return ports
 
     def _extract_os(self, text: str) -> str:
@@ -90,19 +91,23 @@ class NmapParser:
             port_num = p["port"]
             if port_num in PORT_RISK:
                 service, severity, note = PORT_RISK[port_num]
-                risks.append({
-                    "port": port_num,
-                    "service": service,
-                    "severity": severity,
-                    "note": note,
-                })
+                risks.append(
+                    {
+                        "port": port_num,
+                        "service": service,
+                        "severity": severity,
+                        "note": note,
+                    }
+                )
             else:
-                risks.append({
-                    "port": port_num,
-                    "service": p["service"],
-                    "severity": "UNKNOWN",
-                    "note": "Unknown service — investigate manually.",
-                })
+                risks.append(
+                    {
+                        "port": port_num,
+                        "service": p["service"],
+                        "severity": "UNKNOWN",
+                        "note": "Unknown service — investigate manually.",
+                    }
+                )
         order = {"CRITICAL": 0, "HIGH": 1, "MEDIUM": 2, "LOW": 3, "UNKNOWN": 4}
         risks.sort(key=lambda r: order.get(r["severity"], 5))
         return risks

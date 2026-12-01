@@ -2,6 +2,7 @@
 Tool Controller - Routes tool calls to the appropriate modules.
 """
 
+import logging
 from typing import Callable, Optional
 
 from security.log_analyzer import LogAnalyzer
@@ -21,6 +22,8 @@ from agent.reporter import ReportExporter
 from agent.monitor import LogMonitor
 from agent.knowledge_base import ProjectKnowledgeBase
 from agent.vector_memory import VectorMemory
+
+LOG = logging.getLogger("aegis.tools")
 
 
 class ToolController:
@@ -87,11 +90,12 @@ class ToolController:
         that role, so a specialised model can be used without changing the
         tool itself.
         """
+        if role_callbacks:
+            self.role_callbacks = dict(role_callbacks)
+
         advisor = self.tools.get("refactor_advisor")
         if advisor is not None:
             advisor.llm = self.role_callbacks.get("code", callback)
-        if role_callbacks:
-            self.role_callbacks = dict(role_callbacks)
 
     def run(self, tool_name: str, **params) -> str:
         """Execute a tool by name with given parameters."""
@@ -107,10 +111,12 @@ class ToolController:
 
         try:
             result = method(**params)
-        except TypeError as e:
-            return f"❌ Tool '{tool_name}' parameter error: {e}"
-        except Exception as e:
-            return f"❌ Tool '{tool_name}' failed: {e}"
+        except TypeError:
+            LOG.exception("tool '%s' rejected invalid parameters", tool_name)
+            return f"❌ Tool '{tool_name}' received invalid parameters."
+        except Exception:
+            LOG.exception("tool '%s' failed", tool_name)
+            return f"❌ Tool '{tool_name}' failed. See the log output for details."
 
         if isinstance(result, list):
             return self._format_result(tool_name, result)

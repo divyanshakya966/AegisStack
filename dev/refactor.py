@@ -13,7 +13,6 @@ from collections import Counter
 from datetime import datetime
 from typing import Callable, Dict, List, Optional
 
-
 MAX_FUNCTION_LINES = 40
 MAX_PARAMETER_COUNT = 5
 MAX_CLASS_LINES = 250
@@ -80,13 +79,15 @@ class RefactorAdvisor:
                 continue
             length = (node.end_lineno or node.lineno) - node.lineno + 1
             if length > MAX_FUNCTION_LINES:
-                suggestions.append({
-                    "severity": "HIGH" if length > MAX_FUNCTION_LINES * 2 else "MEDIUM",
-                    "title": f"Function '{node.name}' is {length} lines long",
-                    "detail": f"Extract cohesive sub-steps into helper functions to reduce the "
-                              f"{length}-line body (limit: {MAX_FUNCTION_LINES}).",
-                    "line": node.lineno,
-                })
+                suggestions.append(
+                    {
+                        "severity": "HIGH" if length > MAX_FUNCTION_LINES * 2 else "MEDIUM",
+                        "title": f"Function '{node.name}' is {length} lines long",
+                        "detail": f"Extract cohesive sub-steps into helper functions to reduce the "
+                        f"{length}-line body (limit: {MAX_FUNCTION_LINES}).",
+                        "line": node.lineno,
+                    }
+                )
         return suggestions
 
     def _deep_nesting(self, code: str) -> List[Dict]:
@@ -95,12 +96,14 @@ class RefactorAdvisor:
         for node in self._ast_nodes(code):
             depth = self._nesting_depth(node)
             if depth > MAX_NESTING_DEPTH:
-                suggestions.append({
-                    "severity": "MEDIUM",
-                    "title": f"Nesting depth of {depth} at line {node.lineno}",
-                    "detail": "Use guard clauses or extract the nested block into a dedicated function.",
-                    "line": node.lineno,
-                })
+                suggestions.append(
+                    {
+                        "severity": "MEDIUM",
+                        "title": f"Nesting depth of {depth} at line {node.lineno}",
+                        "detail": "Use guard clauses or extract the nested block into a dedicated function.",
+                        "line": node.lineno,
+                    }
+                )
         return suggestions
 
     def _long_lines(self, lines: List[str]) -> List[Dict]:
@@ -109,12 +112,14 @@ class RefactorAdvisor:
         if not offenders:
             return []
         worst = max(length for _, length in offenders)
-        return [{
-            "severity": "LOW",
-            "title": f"{len(offenders)} line(s) exceed {MAX_LINE_LENGTH} characters (longest: {worst})",
-            "detail": "Wrap long expressions, split call arguments, or introduce named constants.",
-            "line": offenders[0][0],
-        }]
+        return [
+            {
+                "severity": "LOW",
+                "title": f"{len(offenders)} line(s) exceed {MAX_LINE_LENGTH} characters (longest: {worst})",
+                "detail": "Wrap long expressions, split call arguments, or introduce named constants.",
+                "line": offenders[0][0],
+            }
+        ]
 
     def _magic_numbers(self, code: str) -> List[Dict]:
         """Flag numeric literals used outside of obvious contexts."""
@@ -126,12 +131,14 @@ class RefactorAdvisor:
                 continue
             if node.value in (100, 1000, 1024, 60, 3600, 86400):
                 continue
-            suggestions.append({
-                "severity": "LOW",
-                "title": f"Magic number {node.value} at line {node.lineno}",
-                "detail": "Move the literal into a named constant so its meaning is explicit.",
-                "line": node.lineno,
-            })
+            suggestions.append(
+                {
+                    "severity": "LOW",
+                    "title": f"Magic number {node.value} at line {node.lineno}",
+                    "detail": "Move the literal into a named constant so its meaning is explicit.",
+                    "line": node.lineno,
+                }
+            )
         return suggestions[:10]
 
     def _missing_docstrings(self, code: str) -> List[Dict]:
@@ -145,12 +152,14 @@ class RefactorAdvisor:
             if ast.get_docstring(node):
                 continue
             kind = "class" if isinstance(node, ast.ClassDef) else "function"
-            suggestions.append({
-                "severity": "LOW",
-                "title": f"{kind.capitalize()} '{node.name}' has no docstring",
-                "detail": "Document the purpose, arguments and return value for maintainers.",
-                "line": node.lineno,
-            })
+            suggestions.append(
+                {
+                    "severity": "LOW",
+                    "title": f"{kind.capitalize()} '{node.name}' has no docstring",
+                    "detail": "Document the purpose, arguments and return value for maintainers.",
+                    "line": node.lineno,
+                }
+            )
         return suggestions
 
     def _many_parameters(self, code: str) -> List[Dict]:
@@ -161,12 +170,14 @@ class RefactorAdvisor:
                 continue
             count = len(node.args.args) + len(node.args.kwonlyargs)
             if count > MAX_PARAMETER_COUNT:
-                suggestions.append({
-                    "severity": "MEDIUM",
-                    "title": f"Function '{node.name}' takes {count} parameters",
-                    "detail": "Group related parameters into a dataclass or keyword-only configuration object.",
-                    "line": node.lineno,
-                })
+                suggestions.append(
+                    {
+                        "severity": "MEDIUM",
+                        "title": f"Function '{node.name}' takes {count} parameters",
+                        "detail": "Group related parameters into a dataclass or keyword-only configuration object.",
+                        "line": node.lineno,
+                    }
+                )
         return suggestions
 
     def _large_classes(self, code: str) -> List[Dict]:
@@ -177,27 +188,32 @@ class RefactorAdvisor:
                 continue
             length = (node.end_lineno or node.lineno) - node.lineno + 1
             if length > MAX_CLASS_LINES:
-                suggestions.append({
-                    "severity": "MEDIUM",
-                    "title": f"Class '{node.name}' spans {length} lines",
-                    "detail": "Split responsibilities into collaborating classes or mixins.",
-                    "line": node.lineno,
-                })
+                suggestions.append(
+                    {
+                        "severity": "MEDIUM",
+                        "title": f"Class '{node.name}' spans {length} lines",
+                        "detail": "Split responsibilities into collaborating classes or mixins.",
+                        "line": node.lineno,
+                    }
+                )
         return suggestions
 
     def _todo_comments(self, lines: List[str]) -> List[Dict]:
         """Flag leftover TODO/FIXME markers."""
-        offenders = [(i, line.strip()) for i, line in enumerate(lines, 1)
-                     if re.search(r"\b(TODO|FIXME|HACK|XXX)\b", line)]
+        offenders = [
+            (i, line.strip()) for i, line in enumerate(lines, 1) if re.search(r"\b(TODO|FIXME|HACK|XXX)\b", line)
+        ]
         if not offenders:
             return []
-        return [{
-            "severity": "LOW",
-            "title": f"{len(offenders)} TODO/FIXME marker(s) in the file",
-            "detail": "Resolve the markers or convert them into tracked issues: "
-                      + ", ".join(f"line {i}" for i, _ in offenders[:5]),
-            "line": offenders[0][0],
-        }]
+        return [
+            {
+                "severity": "LOW",
+                "title": f"{len(offenders)} TODO/FIXME marker(s) in the file",
+                "detail": "Resolve the markers or convert them into tracked issues: "
+                + ", ".join(f"line {i}" for i, _ in offenders[:5]),
+                "line": offenders[0][0],
+            }
+        ]
 
     def _duplicated_lines(self, lines: List[str]) -> List[Dict]:
         """Flag frequently repeated non-trivial lines that hint at duplication."""
@@ -212,13 +228,15 @@ class RefactorAdvisor:
         if not repeated:
             return []
         repeated.sort(key=lambda item: item[1], reverse=True)
-        return [{
-            "severity": "MEDIUM",
-            "title": f"{len(repeated)} line(s) repeated three or more times",
-            "detail": "Extract the repeated logic into a shared helper: "
-                      + "; ".join(f"'{text[:40]}...' x{count}" for text, count in repeated[:3]),
-            "line": 0,
-        }]
+        return [
+            {
+                "severity": "MEDIUM",
+                "title": f"{len(repeated)} line(s) repeated three or more times",
+                "detail": "Extract the repeated logic into a shared helper: "
+                + "; ".join(f"'{text[:40]}...' x{count}" for text, count in repeated[:3]),
+                "line": 0,
+            }
+        ]
 
     def _bare_except(self, code: str) -> List[Dict]:
         """Flag bare except clauses that swallow every error."""
@@ -227,12 +245,14 @@ class RefactorAdvisor:
             handlers = getattr(node, "handlers", None) or []
             for handler in handlers:
                 if handler.type is None:
-                    suggestions.append({
-                        "severity": "MEDIUM",
-                        "title": f"Bare except clause at line {handler.lineno}",
-                        "detail": "Catch the specific exception types you expect to handle.",
-                        "line": handler.lineno,
-                    })
+                    suggestions.append(
+                        {
+                            "severity": "MEDIUM",
+                            "title": f"Bare except clause at line {handler.lineno}",
+                            "detail": "Catch the specific exception types you expect to handle.",
+                            "line": handler.lineno,
+                        }
+                    )
         return suggestions
 
     def _ast_nodes(self, code: str) -> List[ast.AST]:
@@ -252,8 +272,20 @@ class RefactorAdvisor:
             current, level = stack.pop()
             children = list(ast.iter_child_nodes(current))
             for child in children:
-                if isinstance(child, (ast.If, ast.For, ast.AsyncFor, ast.While, ast.With, ast.AsyncWith,
-                                      ast.Try, ast.FunctionDef, ast.AsyncFunctionDef)):
+                if isinstance(
+                    child,
+                    (
+                        ast.If,
+                        ast.For,
+                        ast.AsyncFor,
+                        ast.While,
+                        ast.With,
+                        ast.AsyncWith,
+                        ast.Try,
+                        ast.FunctionDef,
+                        ast.AsyncFunctionDef,
+                    ),
+                ):
                     depth = max(depth, level + 1)
                     stack.append((child, level + 1))
                 else:
@@ -278,8 +310,10 @@ class RefactorAdvisor:
             report.append("✅ No refactoring issues detected — the code looks maintainable.")
         else:
             counts = Counter(s["severity"] for s in suggestions)
-            report.append(f"{counts.get('HIGH', 0)} high, {counts.get('MEDIUM', 0)} medium, "
-                          f"{counts.get('LOW', 0)} low priority item(s)")
+            report.append(
+                f"{counts.get('HIGH', 0)} high, {counts.get('MEDIUM', 0)} medium, "
+                f"{counts.get('LOW', 0)} low priority item(s)"
+            )
             report.append("")
             report.append("SUGGESTIONS:")
             report.append("-" * 55)

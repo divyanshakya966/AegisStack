@@ -85,7 +85,8 @@ def test_vuln_type_buffer_overflow(explainer):
 
 def test_unknown_cve_links(explainer):
     result = explainer.explain("CVE-1999-0001")
-    assert "nvd.nist.gov" in result or "not in the local" in result
+    assert "not in the local knowledge base" in result
+    assert "https://nvd.nist.gov/vuln/detail/CVE-1999-0001" in result
 
 
 def test_unknown_term(explainer):

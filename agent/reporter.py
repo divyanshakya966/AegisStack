@@ -8,11 +8,13 @@ Supports three output formats:
 """
 
 import html
+import logging
 import os
 import re
 from datetime import datetime
 from typing import Dict, List, Optional
 
+LOG = logging.getLogger("aegis.reporter")
 
 DEFAULT_OUTPUT_DIR = "reports"
 SUPPORTED_FORMATS = ("md", "html", "pdf")
@@ -24,6 +26,11 @@ FONT_SIZE = 9
 LINE_HEIGHT = 12
 LINES_PER_PAGE = int((PAGE_HEIGHT - 2 * MARGIN) / LINE_HEIGHT)
 MAX_CHARS_PER_LINE = 95
+
+
+def _log_safe(value: object) -> str:
+    """Return a value that cannot forge additional log entries."""
+    return str(value).replace("\r\n", " ").replace("\n", " ").replace("\r", " ")
 
 
 class ReportExporter:
@@ -54,25 +61,37 @@ class ReportExporter:
         stamp = datetime.now().strftime("%Y%m%d-%H%M%S")
         safe_title = re.sub(r"[^A-Za-z0-9_.-]+", "-", title.strip()).strip("-").lower() or "report"
         base = basename or f"{safe_title}-{stamp}"
+        prefix = os.path.join(self.output_dir, "")
 
         results = []
         for fmt in formats:
-            path = os.path.join(self.output_dir, f"{base}.{fmt}")
-            try:
-                if fmt == "md":
-                    self._write(path, self.to_markdown(content, title, report_type))
-                elif fmt == "html":
-                    self._write(path, self.to_html(content, title, report_type))
-                else:
-                    self._write(path, self.to_pdf(content, title, report_type), binary=True)
+            path = os.path.abspath(os.path.join(self.output_dir, f"{base}.{fmt}"))
+            if path.startswith(prefix):
+                try:
+                    if fmt == "md":
+                        self._write(path, self.to_markdown(content, title, report_type))
+                    elif fmt == "html":
+                        self._write(path, self.to_html(content, title, report_type))
+                    else:
+                        self._write(path, self.to_pdf(content, title, report_type), binary=True)
 
-                results.append({
-                    "format": fmt,
-                    "path": path,
-                    "size": os.path.getsize(path),
-                })
-            except Exception as e:
-                results.append({"format": fmt, "error": str(e)})
+                    results.append(
+                        {
+                            "format": fmt,
+                            "path": path,
+                            "size": os.path.getsize(path),
+                        }
+                    )
+                except Exception:
+                    LOG.exception("exporting the %s report failed", _log_safe(fmt))
+                    results.append({"format": fmt, "error": "The report could not be written."})
+            else:
+                results.append(
+                    {
+                        "format": fmt,
+                        "error": "Refusing to write outside the report directory.",
+                    }
+                )
 
         return results
 
@@ -105,12 +124,14 @@ class ReportExporter:
             if not os.path.isfile(path):
                 continue
             stat = os.stat(path)
-            reports.append({
-                "name": name,
-                "path": path,
-                "size": stat.st_size,
-                "modified": datetime.fromtimestamp(stat.st_mtime).isoformat(timespec="seconds"),
-            })
+            reports.append(
+                {
+                    "name": name,
+                    "path": path,
+                    "size": stat.st_size,
+                    "modified": datetime.fromtimestamp(stat.st_mtime).isoformat(timespec="seconds"),
+                }
+            )
         return reports
 
     def describe(self, results: List[Dict]) -> str:
@@ -142,8 +163,8 @@ class ReportExporter:
         """Render a report as a self-contained HTML page."""
         return (
             "<!DOCTYPE html>\n"
-            "<html lang=\"en\">\n<head>\n"
-            "<meta charset=\"utf-8\">\n"
+            '<html lang="en">\n<head>\n'
+            '<meta charset="utf-8">\n'
             f"<title>{html.escape(title)}</title>\n"
             "<style>\n"
             "body{font-family:-apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif;"
@@ -153,9 +174,9 @@ class ReportExporter:
             "pre{background:#111827;border:1px solid #1f2937;border-radius:8px;"
             "padding:1rem;overflow-x:auto;white-space:pre-wrap;word-break:break-word}\n"
             ".meta{color:#94a3b8;font-size:.9rem}\n"
-            "</style>\n</head>\n<body>\n<div class=\"wrap\">\n"
+            '</style>\n</head>\n<body>\n<div class="wrap">\n'
             f"<h1>{html.escape(title)}</h1>\n"
-            f"<p class=\"meta\">{html.escape(report_type)} — generated "
+            f'<p class="meta">{html.escape(report_type)} — generated '
             f"{datetime.now().strftime('%Y-%m-%d %H:%M:%S')} by AegisStack</p>\n"
             f"<pre>{html.escape(content)}</pre>\n"
             "</div>\n</body>\n</html>\n"
@@ -176,7 +197,7 @@ class ReportExporter:
 
     def _write(self, path: str, data, binary: bool = False):
         """Write data to disk, creating parent directories when needed."""
-        parent = os.path.dirname(os.path.abspath(path))
+        parent = os.path.dirname(path)
         if parent:
             os.makedirs(parent, exist_ok=True)
         if binary:

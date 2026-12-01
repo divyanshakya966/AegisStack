@@ -2,19 +2,18 @@
 Tests for the CLI layer and the optional web dashboard helpers.
 """
 
-
 import os
+import sys
 
 
 import pytest
 
 
-from agent.brain import AgentBrain
 from ui.cli import CLI
 from ui.voice import VoiceInterface
 
 
-class FakeBrain(AgentBrain):
+class FakeBrain:
     """Brain stub that records tool calls instead of contacting Ollama."""
 
     def __init__(self):
@@ -32,6 +31,9 @@ class FakeBrain(AgentBrain):
     def chat(self, message):
         self.calls.append(("chat", {"message": message}))
         return "answer"
+
+    def reset_conversation(self):
+        self.conversation_history = []
 
 
 class _FakeTools:
@@ -261,11 +263,10 @@ def test_voice_summary_mentions_install():
     assert "pip install" in summary
 
 
-def test_web_dashboard_reports_missing_dependencies():
+def test_web_dashboard_reports_missing_dependencies(monkeypatch):
     from web import app as web_app
 
-    if web_app.is_available():
-        pytest.skip("web dependencies installed")
+    monkeypatch.setitem(sys.modules, "fastapi", None)
     with pytest.raises(RuntimeError) as error:
         web_app.create_app()
     assert "pip install fastapi" in str(error.value)
@@ -310,10 +311,7 @@ def client():
     from fastapi.testclient import TestClient
     from web.app import create_app
 
-    try:
-        return TestClient(create_app(brain=_ApiBrain()))
-    except (ImportError, RuntimeError) as error:
-        pytest.skip(f"starlette test client unavailable: {error}")
+    return TestClient(create_app(brain=_ApiBrain()))
 
 
 def test_web_index_page(client):

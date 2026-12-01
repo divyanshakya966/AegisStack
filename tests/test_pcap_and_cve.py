@@ -7,7 +7,6 @@ import pytest
 from security.pcap_parser import PcapParser
 from security.vulnerability import VulnerabilityExplainer
 
-
 TSHARK_FIELDS = """1\t10.0.0.5\t8.8.8.8\t54321\t53\t\tDNS\t\texample.com
 2\t10.0.0.5\t93.184.216.34\t54322\t80\t\tHTTP\t\t\t
 3\t10.0.0.5\t10.0.0.99\t40000\t23\t\tTCP\t\t
@@ -76,21 +75,24 @@ def test_missing_pcap_file(parser):
 
 def test_http_host_listed(parser):
     result = parser.analyze(raw_output=TSHARK_FIELDS)
-    assert "example.com" in result
+    assert "HTTP HOSTS:" in result
+    assert "• example.com" in result
 
 
 def test_live_lookup_parses_nvd_payload():
     explainer = VulnerabilityExplainer()
     payload = {
-        "vulnerabilities": [{
-            "cve": {
-                "id": "CVE-1999-0001",
-                "published": "1999-01-01T00:00:00.000",
-                "descriptions": [{"lang": "en", "value": "Example vulnerability."}],
-                "metrics": {"cvssMetricV31": [{"cvssData": {"baseSeverity": "CRITICAL", "baseScore": 9.8}}]},
-                "references": [{"url": "https://example.invalid/advisory"}],
+        "vulnerabilities": [
+            {
+                "cve": {
+                    "id": "CVE-1999-0001",
+                    "published": "1999-01-01T00:00:00.000",
+                    "descriptions": [{"lang": "en", "value": "Example vulnerability."}],
+                    "metrics": {"cvssMetricV31": [{"cvssData": {"baseSeverity": "CRITICAL", "baseScore": 9.8}}]},
+                    "references": [{"url": "https://example.invalid/advisory"}],
+                }
             }
-        }]
+        ]
     }
     data = explainer._parse_nvd(payload)
     assert data["severity"] == "CRITICAL"

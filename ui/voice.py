@@ -16,7 +16,6 @@ import tempfile
 import wave
 from typing import Dict, List, Optional
 
-
 DEFAULT_SAMPLE_RATE = 16000
 DEFAULT_DURATION = 5
 
@@ -55,6 +54,7 @@ class VoiceInterface:
         """Return True when a microphone recorder is usable."""
         try:
             import sounddevice  # noqa: F401
+
             return True
         except ImportError:
             return False
@@ -63,11 +63,13 @@ class VoiceInterface:
         """Return the available speech-to-text backend name."""
         try:
             import faster_whisper  # noqa: F401
+
             return "faster-whisper"
         except ImportError:
             pass
         try:
             import whisper  # noqa: F401
+
             return "openai-whisper"
         except ImportError:
             return None
@@ -76,6 +78,7 @@ class VoiceInterface:
         """Return the available text-to-speech backend name."""
         try:
             import pyttsx3  # noqa: F401
+
             return "pyttsx3"
         except ImportError:
             pass

@@ -1,9 +1,16 @@
+-r requirements.txt
+-r requirements-web.txt
+
 # Test and lint tooling
-pytest>=7.4.0
-pytest-cov>=4.1.0
-flake8>=6.1.0
-black>=23.0.0
-pre-commit>=3.6.0
+pytest>=9.0.3
+pytest-cov>=7.1.0
+flake8>=7.5.0; python_version >= "3.11"
+flake8>=7.4.1; python_version < "3.11"
+black>=26.10.1
+
+# Git hooks (pre-commit 4.7 and newer require Python 3.11)
+pre-commit>=4.7.0; python_version >= "3.11"
+pre-commit>=4.5.0; python_version < "3.11"
 
 # Test client for the web dashboard tests
-httpx>=0.27.0
+httpx>=0.29.0

@@ -18,7 +18,6 @@ from collections import Counter
 from datetime import datetime
 from typing import Dict, List, Optional, Tuple
 
-
 # Ports that are worth flagging in a packet capture.
 SUSPICIOUS_PORTS = {
     23: ("Telnet", "HIGH", "Clear-text interactive protocol — credentials exposed."),
@@ -88,18 +87,31 @@ class PcapParser:
             )
 
         cmd = [
-            tshark, "-r", path,
-            "-T", "fields",
-            "-e", "frame.number",
-            "-e", "ip.src",
-            "-e", "ip.dst",
-            "-e", "tcp.srcport",
-            "-e", "tcp.dstport",
-            "-e", "udp.srcport",
-            "-e", "udp.dstport",
-            "-e", "_ws.col.Protocol",
-            "-e", "http.host",
-            "-e", "dns.qry.name",
+            tshark,
+            "-r",
+            path,
+            "-T",
+            "fields",
+            "-e",
+            "frame.number",
+            "-e",
+            "ip.src",
+            "-e",
+            "ip.dst",
+            "-e",
+            "tcp.srcport",
+            "-e",
+            "tcp.dstport",
+            "-e",
+            "udp.srcport",
+            "-e",
+            "udp.dstport",
+            "-e",
+            "_ws.col.Protocol",
+            "-e",
+            "http.host",
+            "-e",
+            "dns.qry.name",
         ]
 
         try:
@@ -236,25 +248,31 @@ class PcapParser:
         for port, count in port_counts.most_common():
             if port in SUSPICIOUS_PORTS:
                 service, severity, note = SUSPICIOUS_PORTS[port]
-                findings.append({
-                    "severity": severity,
-                    "title": f"Traffic on sensitive port {port} ({service})",
-                    "detail": f"{note} Observed on {count} packet(s).",
-                })
+                findings.append(
+                    {
+                        "severity": severity,
+                        "title": f"Traffic on sensitive port {port} ({service})",
+                        "detail": f"{note} Observed on {count} packet(s).",
+                    }
+                )
             elif port in RAT_PORTS:
-                findings.append({
-                    "severity": "CRITICAL",
-                    "title": f"Possible RAT traffic on port {port} ({RAT_PORTS[port]})",
-                    "detail": f"Port {port} is commonly used by {RAT_PORTS[port]}. Observed on {count} packet(s).",
-                })
+                findings.append(
+                    {
+                        "severity": "CRITICAL",
+                        "title": f"Possible RAT traffic on port {port} ({RAT_PORTS[port]})",
+                        "detail": f"Port {port} is commonly used by {RAT_PORTS[port]}. Observed on {count} packet(s).",
+                    }
+                )
 
         plaintext = [p for p in packets if p.get("protocol", "").lower() in ("http", "ftp", "telnet")]
         if plaintext:
-            findings.append({
-                "severity": "MEDIUM",
-                "title": f"Clear-text protocol traffic detected ({len(plaintext)} packet(s))",
-                "detail": "HTTP, FTP or Telnet traffic exposes data and credentials in transit.",
-            })
+            findings.append(
+                {
+                    "severity": "MEDIUM",
+                    "title": f"Clear-text protocol traffic detected ({len(plaintext)} packet(s))",
+                    "detail": "HTTP, FTP or Telnet traffic exposes data and credentials in transit.",
+                }
+            )
 
         suspicious_domains = []
         for name in dns:
@@ -264,19 +282,23 @@ class PcapParser:
                 suspicious_domains.append(name)
 
         if suspicious_domains:
-            findings.append({
-                "severity": "HIGH",
-                "title": f"Possible DNS tunnelling ({len(suspicious_domains)} domain(s))",
-                "detail": "Unusually deep or long DNS labels suggest data exfiltration over DNS.",
-            })
+            findings.append(
+                {
+                    "severity": "HIGH",
+                    "title": f"Possible DNS tunnelling ({len(suspicious_domains)} domain(s))",
+                    "detail": "Unusually deep or long DNS labels suggest data exfiltration over DNS.",
+                }
+            )
 
         chatty = [host for host, count in flows.items() if count > 100]
         if chatty:
-            findings.append({
-                "severity": "LOW",
-                "title": f"High-volume conversations detected ({len(chatty)} flow(s))",
-                "detail": "Sustained high-volume transfers may indicate bulk exfiltration.",
-            })
+            findings.append(
+                {
+                    "severity": "LOW",
+                    "title": f"High-volume conversations detected ({len(chatty)} flow(s))",
+                    "detail": "Sustained high-volume transfers may indicate bulk exfiltration.",
+                }
+            )
 
         return findings
 
@@ -308,9 +330,7 @@ class PcapParser:
             report.append(f"🚨 FINDINGS ({len(findings)}):")
             report.append("-" * 50)
             for finding in findings:
-                icon = {"CRITICAL": "🔴", "HIGH": "🟠", "MEDIUM": "🟡", "LOW": "🔵"}.get(
-                    finding["severity"], "⚪"
-                )
+                icon = {"CRITICAL": "🔴", "HIGH": "🟠", "MEDIUM": "🟡", "LOW": "🔵"}.get(finding["severity"], "⚪")
                 report.append(f"\n{icon} [{finding['severity']}] {finding['title']}")
                 report.append(f"   {finding['detail']}")
         else:

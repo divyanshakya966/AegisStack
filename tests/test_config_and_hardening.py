@@ -172,10 +172,7 @@ def _build_client(config_overrides=None):
     from web.app import create_app
 
     config = load_config(config_overrides or {})
-    try:
-        return TestClient(create_app(brain=_ApiBrain(), config=config))
-    except (ImportError, RuntimeError) as error:  # pragma: no cover
-        pytest.skip(f"starlette test client unavailable: {error}")
+    return TestClient(create_app(brain=_ApiBrain(), config=config))
 
 
 @pytest.fixture

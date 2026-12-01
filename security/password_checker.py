@@ -5,13 +5,32 @@ Password Checker - Analyze password strength and provide recommendations.
 import re
 import math
 
-
 COMMON_PASSWORDS = {
-    "password", "123456", "password1", "12345678", "qwerty",
-    "abc123", "111111", "123456789", "iloveyou", "admin",
-    "letmein", "monkey", "1234567", "sunshine", "master",
-    "dragon", "welcome", "shadow", "superman", "michael",
-    "football", "baseball", "password123", "qwerty123", "admin123",
+    "password",
+    "123456",
+    "password1",
+    "12345678",
+    "qwerty",
+    "abc123",
+    "111111",
+    "123456789",
+    "iloveyou",
+    "admin",
+    "letmein",
+    "monkey",
+    "1234567",
+    "sunshine",
+    "master",
+    "dragon",
+    "welcome",
+    "shadow",
+    "superman",
+    "michael",
+    "football",
+    "baseball",
+    "password123",
+    "qwerty123",
+    "admin123",
 }
 
 
@@ -28,7 +47,7 @@ class PasswordChecker:
         length = len(password)
         if length < 8:
             issues.append(f"Too short ({length} chars). Minimum 8 required.")
-        elif length >= 8:
+        else:
             score += 1
             if length >= 12:
                 score += 1

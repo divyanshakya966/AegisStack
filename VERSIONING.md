@@ -62,7 +62,9 @@ Each tagged release produces:
 Verify an image signature with:
 
 ```bash
-cosign verify ghcr.io/divyanshakya966/aegisstack:1.2.0
+cosign verify ghcr.io/divyanshakya966/aegisstack:1.2.0 \
+  --certificate-identity-regexp "^https://github\.com/divyanshakya966/AegisStack/\.github/workflows/container\.yml@refs/(heads|tags)/.*$" \
+  --certificate-oidc-issuer "https://token.actions.githubusercontent.com"
 ```
 
 Verify the signature of a release tag with:
@@ -71,10 +73,13 @@ Verify the signature of a release tag with:
 git cat-file tag v1.2.0 > tag-object.bin
 cosign verify-blob \
   --bundle aegisstack-1.2.0-tag.bundle \
-  --certificate-identity "https://github.com/divyanshakya966/AegisStack/.github/workflows/release.yml@refs/tags/v1.2.0" \
+  --certificate-identity-regexp "^https://github\.com/divyanshakya966/AegisStack/\.github/workflows/release\.yml@refs/(heads|tags)/.*$" \
   --certificate-oidc-issuer "https://token.actions.githubusercontent.com" \
   tag-object.bin
 ```
+
+The identity of a signature is the workflow that produced it, followed by the
+ref that ran the release.
 
 ## Deprecation
 

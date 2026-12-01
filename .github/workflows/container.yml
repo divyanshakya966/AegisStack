@@ -186,6 +186,14 @@ jobs:
                   payload = json.load(response)
               return [entry.get("digest") for entry in payload.get("manifests") or [] if entry.get("digest")]
 
+          def subject_of(digest, access):
+              request = urllib.request.Request(f"https://{REGISTRY}/v2/{REPOSITORY}/manifests/{digest}")
+              request.add_header("Authorization", f"Bearer {access}")
+              request.add_header("Accept", ACCEPT)
+              with urllib.request.urlopen(request) as response:
+                  payload = json.load(response)
+              return (payload.get("subject") or {}).get("digest")
+
           def tags_of(version):
               container = (version.get("metadata") or {}).get("container") or {}
               names = []
@@ -227,17 +235,26 @@ jobs:
               except Exception as error:
                   print(f"could not resolve the children of {version.get('name')}: {error}")
 
+          protected = {version.get("name") for version, _, _ in roots} | referenced
+
           keep = []
           remove = []
           for version in ordered:
               tags = tags_of(version)
               published = [tag for tag in tags if tag in MOVING_TAGS or RELEASE_TAG.match(tag)]
               if published or version["id"] in recent_ids:
-                  keep.append((version, tags, published))
+                  keep.append((version, tags, published or ["recent"]))
               elif version.get("name") in referenced:
                   keep.append((version, tags, ["referenced"]))
               else:
-                  remove.append((version, tags))
+                  try:
+                      subject = subject_of(version.get("name"), access)
+                  except Exception:
+                      subject = None
+                  if subject and subject in protected:
+                      keep.append((version, tags, [f"attestation-of-{subject}"]))
+                  else:
+                      remove.append((version, tags))
 
           for version, tags, published in keep:
               print(f"keep    {version.get('name')} tags={','.join(tags) or '-'} published={','.join(published) or '-'}")

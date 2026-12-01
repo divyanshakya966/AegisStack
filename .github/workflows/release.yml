@@ -43,7 +43,11 @@ jobs:
         run: |
           set -euo pipefail
           expected="${{ steps.version.outputs.version }}"
-          actual="$(grep -oP 'version\s*=\s*"\K[0-9.]+' agent/config.py | head -1)"
+          actual="$(grep -oP '^\s*VERSION\s*=\s*"\K[0-9.]+' agent/config.py | head -1)"
+          if [ -z "$actual" ]; then
+            echo "could not read the version from agent/config.py" >&2
+            exit 1
+          fi
           if [ "$expected" != "$actual" ]; then
             echo "tag $expected does not match agent/config.py version $actual" >&2
             exit 1
@@ -74,16 +78,36 @@ jobs:
           format: spdx-json
           output-file: sbom.spdx.json
 
+      - name: Extract the changelog section
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          python3 - "$VERSION" > CHANGES.md <<'PY'
+          import pathlib
+          import re
+          import sys
+
+          version = re.escape(sys.argv[1])
+          text = pathlib.Path("CHANGELOG.md").read_text(encoding="utf-8")
+          match = re.search(rf"^## \[{version}\].*?\n(.*?)(?=^## |\Z)", text, re.S | re.M)
+          section = match.group(1).strip() if match else ""
+          section = re.sub(r"\n*-{3,}\s*$", "", section).strip()
+          print(section or "See CHANGELOG.md for the full list of changes.")
+          PY
+
       - name: Build the release notes
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+          IMAGE: ${{ steps.version.outputs.image }}
         run: |
           {
-            echo "## AegisStack ${{ steps.version.outputs.version }}"
+            echo "## AegisStack ${VERSION}"
             echo
-            echo "Container image: \`${{ steps.version.outputs.image }}:${{ steps.version.outputs.version }}\`"
+            echo "Container image: \`${IMAGE}:${VERSION}\`"
             echo
             echo "### Changes"
             echo
-            git log --pretty="- %s (%h)" "${{ steps.version.outputs.tag }}"..HEAD || true
+            cat CHANGES.md
           } > RELEASE_NOTES.md
 
       - name: Publish the GitHub release
@@ -102,4 +126,5 @@ jobs:
 
       - name: Sign the release tag
         run: |
-          cosign sign --yes "git+file://${GITHUB_WORKSPACE}@${GITHUB_REF_NAME}"
+          target="${{ inputs.tag || github.ref_name }}"
+          cosign sign --yes "git+file://${GITHUB_WORKSPACE}@${target}"

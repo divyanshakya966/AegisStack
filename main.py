@@ -9,10 +9,8 @@ import logging
 import sys
 
 from agent.brain import AgentBrain
-from agent.config import configure_logging, get_config
+from agent.config import VERSION, configure_logging, get_config
 from ui.cli import CLI
-
-VERSION = "1.2.0"
 
 
 def parse_args():

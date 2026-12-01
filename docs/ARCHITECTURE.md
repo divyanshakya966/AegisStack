@@ -34,7 +34,7 @@ It is not a distributed platform and it does not attempt to be one.
 | Local-first operation | The LLM runs through Ollama on the same host or a trusted LAN address. No cloud model provider is contacted. |
 | No arbitrary code execution | The LLM can only request one of a fixed set of tools. Tool arguments are data, never code. |
 | Auditable actions | Every tool invocation is written to the `actions` table with its parameters and result. |
-| Graceful degradation | Optional engines (Bandit, Semgrep, pip-audit, FAISS, ChromaDB, Whisper) fall back to built-in implementations. |
+| Graceful degradation | Optional engines (Bandit, Semgrep, pip-audit, FAISS, ChromaDB) fall back to built-in implementations. |
 | Auditable supply chain | Dependency audits, static analysis and report generation are first-class features of the agent itself. |
 | Small dependency surface | The core agent requires only `requests` and `rich`. Everything else is optional. |
 
@@ -74,7 +74,6 @@ It is not a distributed platform and it does not attempt to be one.
 | `dev/sast_scanner.py` | Bandit, Semgrep and a built-in pattern scanner | `SastScanner.scan()` |
 | `dev/refactor.py` | Heuristic refactoring advisor with an optional LLM pass | `RefactorAdvisor.analyze()` |
 | `ui/cli.py` | Interactive terminal interface and command router | `CLI.run()`, `CLI._handle_builtin()` |
-| `ui/voice.py` | Optional speech input and output | `VoiceInterface` |
 | `web/app.py` | FastAPI dashboard with authentication, rate limiting and hardened responses | `create_app()`, `serve()` |
 
 ## System Context
@@ -248,10 +247,10 @@ closed vocabulary that can be reviewed, documented and audited. A model cannot
 invent a callable.
 
 **Optional extras with built-in fallbacks.** Bandit, Semgrep, pip-audit,
-FAISS, ChromaDB, faster-whisper and pyttsx3 are all optional. Each one has a
-deterministic fallback so the agent never fails merely because an optional
-package is missing. This matters for air-gapped environments where installing
-new packages is slow or prohibited.
+FAISS and ChromaDB are all optional. Each one has a deterministic fallback so
+the agent never fails merely because an optional package is missing. This
+matters for air-gapped environments where installing new packages is slow or
+prohibited.
 
 **Dependency-free PDF writer.** `agent/reporter.py` writes a minimal but valid
 PDF itself instead of pulling in ReportLab. Report generation therefore works

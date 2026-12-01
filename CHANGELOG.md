@@ -61,6 +61,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
   paths from the resolved configuration
 - `main.py` accepts `--version` and honours the configured bind address
 
+### Removed
+- The optional voice interface (`ui/voice.py`, the `voice` CLI command and the
+  sounddevice/faster-whisper/pyttsx3 extras)
+
 ### Security
 - Unhandled dashboard errors return a generic message and a request identifier
   instead of a traceback

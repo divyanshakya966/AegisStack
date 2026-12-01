@@ -57,7 +57,6 @@ BUILTIN_COMMANDS = (
     "read",
     "run",
     "serve",
-    "voice",
     "exit",
     "quit",
 )
@@ -107,7 +106,6 @@ HELP_TEXT = """
 ║   read <file>         Read a file                    ║
 ║   run <command>       Run whitelisted command        ║
 ║   serve               Start the web dashboard        ║
-║   voice               Voice interface status         ║
 ╚══════════════════════════════════════════════════════╝
 
 Or just chat naturally — the AI will route your request!
@@ -404,12 +402,6 @@ class CLI:
 
         if cmd == "serve":
             self._serve()
-            return True
-
-        if cmd == "voice":
-            from ui.voice import VoiceInterface
-
-            print(VoiceInterface().summary())
             return True
 
         return False

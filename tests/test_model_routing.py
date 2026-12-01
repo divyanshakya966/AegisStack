@@ -52,12 +52,15 @@ def _write_config(tmp_path, payload):
 
 
 def test_config_file_is_loaded(clean_env, tmp_path):
-    path = _write_config(tmp_path, {
-        "model": "qwen3:4b",
-        "models": {"code": "qwen2.5-coder:7b"},
-        "ollama_host": "http://ollama.internal:11434",
-        "log_format": "text",
-    })
+    path = _write_config(
+        tmp_path,
+        {
+            "model": "qwen3:4b",
+            "models": {"code": "qwen2.5-coder:7b"},
+            "ollama_host": "http://ollama.internal:11434",
+            "log_format": "text",
+        },
+    )
     clean_env.setenv("AEGIS_CONFIG_FILE", str(path))
 
     config = load_config()
@@ -174,7 +177,7 @@ def test_discover_models_parses_the_ollama_response(clean_env, monkeypatch):
                 "models": [
                     {
                         "name": "qwen3:4b",
-                        "size": 2 * 1024 ** 3,
+                        "size": 2 * 1024**3,
                         "capabilities": ["completion", "tools"],
                         "details": {"parameter_size": "4.0B", "context_length": 262144},
                     }
@@ -204,16 +207,11 @@ class _RoutingBrain(AgentBrain):
     """Brain stub that records which model each role resolves to."""
 
     def __init__(self, config):
-        self.config = config
-        self.model = config.model
-        self.models = dict(config.models)
-        self.ollama_host = config.ollama_host
-        self.verbose = False
+        super().__init__(config=config, use_memory=False)
         self.tools = _FakeTools()
-        self.memory = None
-        self.conversation_history = []
-        self.confirm_callback = None
-        self.knowledge_base = None
+
+    def _check_ollama(self):
+        return None
 
 
 def test_brain_resolves_roles_from_the_configuration(clean_env):
@@ -241,6 +239,21 @@ def test_llm_for_returns_a_bound_callable(clean_env):
     brain._call_llm = lambda message, role="default": calls.append(role) or "answer"
     assert brain.llm_for("code")("do something") == "answer"
     assert calls == ["code"]
+
+
+def test_code_tools_use_the_code_model(clean_env):
+    from agent.tools import ToolController
+
+    config = Config(model="primary", models={"code": "code-model"})
+    controller = ToolController(config=config)
+
+    def code_llm(message):
+        return "code answer"
+
+    controller.set_llm(lambda message: "default answer", {"code": code_llm})
+
+    advisor = controller.tools["refactor_advisor"]
+    assert advisor.llm is code_llm
 
 
 def test_empty_model_content_falls_back_to_the_reasoning_text(clean_env, monkeypatch):

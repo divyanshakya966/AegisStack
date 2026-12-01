@@ -9,17 +9,55 @@ from typing import Dict, List, Optional
 
 from agent.vector_memory import VectorMemory
 
-
 DEFAULT_EXCLUDES = {
-    ".git", ".hg", ".svn", "__pycache__", ".pytest_cache", ".mypy_cache",
-    "node_modules", "venv", ".venv", "env", "dist", "build", ".idea", ".vscode",
-    "htmlcov", ".tox", "site-packages",
+    ".git",
+    ".hg",
+    ".svn",
+    "__pycache__",
+    ".pytest_cache",
+    ".mypy_cache",
+    "node_modules",
+    "venv",
+    ".venv",
+    "env",
+    "dist",
+    "build",
+    ".idea",
+    ".vscode",
+    "htmlcov",
+    ".tox",
+    "site-packages",
 }
 
 DEFAULT_EXTENSIONS = {
-    ".py", ".js", ".ts", ".tsx", ".jsx", ".c", ".h", ".cpp", ".hpp", ".go",
-    ".rs", ".java", ".rb", ".php", ".sh", ".bash", ".sql", ".md", ".rst",
-    ".txt", ".yaml", ".yml", ".toml", ".json", ".ini", ".cfg", ".html", ".css",
+    ".py",
+    ".js",
+    ".ts",
+    ".tsx",
+    ".jsx",
+    ".c",
+    ".h",
+    ".cpp",
+    ".hpp",
+    ".go",
+    ".rs",
+    ".java",
+    ".rb",
+    ".php",
+    ".sh",
+    ".bash",
+    ".sql",
+    ".md",
+    ".rst",
+    ".txt",
+    ".yaml",
+    ".yml",
+    ".toml",
+    ".json",
+    ".ini",
+    ".cfg",
+    ".html",
+    ".css",
 }
 
 MAX_FILE_BYTES = 1_000_000

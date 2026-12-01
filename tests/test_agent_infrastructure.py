@@ -41,7 +41,7 @@ def test_html_export_is_self_contained(exporter):
     results = exporter.export("<script>alert(1)</script>", title="XSS", formats=["html"])
     with open(results[0]["path"], encoding="utf-8") as f:
         content = f.read()
-    escaped = '&lt;script&gt;'
+    escaped = "&lt;script&gt;"
     assert "<script>alert(1)</script>" not in content
     assert escaped in content
     assert "https://" not in content
@@ -71,6 +71,23 @@ def test_export_rejects_unknown_format(exporter):
 def test_export_empty_content(exporter):
     results = exporter.export("")
     assert "error" in results[0]
+
+
+def test_export_basename_cannot_escape_the_report_directory(exporter, tmp_path):
+    outside = tmp_path / "escaped.md"
+    results = exporter.export("body", basename="../../escaped", formats=["md"])
+
+    assert "error" in results[0]
+    assert not outside.exists()
+    assert not list(tmp_path.glob("escaped.md"))
+
+
+def test_export_basename_stays_inside_the_report_directory(exporter):
+    results = exporter.export("body", basename="incident-42", formats=["md"])
+
+    assert "error" not in results[0]
+    assert os.path.dirname(results[0]["path"]) == exporter.output_dir
+    assert os.path.basename(results[0]["path"]) == "incident-42.md"
 
 
 def test_list_reports(exporter):
@@ -116,9 +133,11 @@ def test_vector_memory_backend_info(vector_memory):
 def test_vector_memory_get_and_remove(vector_memory):
     doc_id = vector_memory.add("firewall rule for ssh", {"source": "note"})
     assert vector_memory.get(doc_id)["text"] == "firewall rule for ssh"
-    assert vector_memory.remove(doc_id) is True
+    removed = vector_memory.remove(doc_id)
+    assert removed is True
     assert vector_memory.get(doc_id) is None
-    assert vector_memory.remove(doc_id) is False
+    removed_again = vector_memory.remove(doc_id)
+    assert removed_again is False
 
 
 def test_vector_memory_clear(vector_memory):

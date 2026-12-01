@@ -8,7 +8,6 @@ from collections import Counter
 from datetime import datetime
 from typing import Dict, List, Tuple
 
-
 THREAT_PATTERNS = {
     "SSH Brute Force": [
         r"Failed password for .+ from ([\d.]+)",
@@ -99,7 +98,7 @@ class LogAnalyzer:
 
     def _extract_ips(self, lines: List[str]) -> Counter:
         """Extract and count IP addresses from log lines."""
-        ip_pattern = re.compile(r'\b(?:\d{1,3}\.){3}\d{1,3}\b')
+        ip_pattern = re.compile(r"\b(?:\d{1,3}\.){3}\d{1,3}\b")
         ips = []
         for line in lines:
             ips.extend(ip_pattern.findall(line))

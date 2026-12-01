@@ -359,6 +359,7 @@ def is_available() -> bool:
     try:
         import fastapi  # noqa: F401
         import uvicorn  # noqa: F401
+
         return True
     except ImportError:
         return False

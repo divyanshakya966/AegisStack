@@ -2,9 +2,7 @@
 AegisStack interactive command-line interface.
 """
 
-
 import os
-
 
 try:
     import readline  # noqa: F401
@@ -15,6 +13,7 @@ except ImportError:  # pragma: no cover
 try:
     from rich.console import Console
     from rich.panel import Panel
+
     HAS_RICH = True
 except ImportError:
     HAS_RICH = False
@@ -26,6 +25,42 @@ BANNER = r"""
   Local-first security & engineering
   Private by design | Auditable by default
 """
+
+BUILTIN_COMMANDS = (
+    "help",
+    "tools",
+    "models",
+    "model",
+    "clear",
+    "reset",
+    "memory",
+    "reports",
+    "analyze",
+    "nmap",
+    "pcap",
+    "vuln",
+    "cve",
+    "passcheck",
+    "monitor",
+    "review",
+    "refactor",
+    "generate",
+    "tests",
+    "scaffold",
+    "deps",
+    "sast",
+    "index",
+    "ask",
+    "remember",
+    "recall",
+    "export",
+    "read",
+    "run",
+    "serve",
+    "voice",
+    "exit",
+    "quit",
+)
 
 
 HELP_TEXT = """
@@ -100,7 +135,7 @@ class CLI:
             self.console.print(
                 Panel(
                     f"Model: [bold]{self.brain.model}[/bold] | Memory: {'✅ ON' if self.brain.memory else '❌ OFF'}",
-                    style="dim"
+                    style="dim",
                 )
             )
         else:
@@ -115,6 +150,21 @@ class CLI:
         except (EOFError, KeyboardInterrupt):
             return False
         return answer in ("y", "yes")
+
+    def _enable_line_editing(self):
+        """Enable readline editing and command completion when available."""
+        if readline is None:
+            return
+        readline.set_completer(self._complete_command)
+        readline.parse_and_bind("tab: complete")
+
+    @staticmethod
+    def _complete_command(text: str, state: int):
+        """Return the built-in command that matches the prefix and completion state."""
+        matches = [name for name in BUILTIN_COMMANDS if name.startswith(text)]
+        if state < len(matches):
+            return matches[state]
+        return None
 
     def _show_models(self):
         """Display the model routing and the models installed locally."""
@@ -383,10 +433,6 @@ class CLI:
         formats = ["md", "html", "pdf"]
         source = pieces[0] if pieces else "latest"
 
-        content = None
-        title = "Security Report"
-        report_type = "report"
-
         if source in ("latest", ""):
             if not self.brain.memory:
                 self._print("❌ Memory is disabled — cannot export the latest report.", "red")
@@ -441,6 +487,7 @@ class CLI:
         """Start the interactive CLI loop."""
         self._print_banner()
         print("  Type 'help' for commands or just chat naturally.\n")
+        self._enable_line_editing()
         self.running = True
 
         while self.running:

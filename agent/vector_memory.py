@@ -20,7 +20,6 @@ from collections import Counter
 from datetime import datetime
 from typing import Dict, List, Optional
 
-
 TOKEN_PATTERN = re.compile(r"[A-Za-z0-9_]+")
 DEFAULT_INDEX_PATH = os.path.join(os.path.dirname(__file__), "..", "data", "vector_index.json")
 
@@ -90,12 +89,14 @@ class VectorMemory:
             return self._add_chroma(text, metadata)
 
         doc_id = len(self.documents)
-        self.documents.append({
-            "id": doc_id,
-            "text": text,
-            "metadata": metadata,
-            "tokens": dict(Counter(tokenize(text))),
-        })
+        self.documents.append(
+            {
+                "id": doc_id,
+                "text": text,
+                "metadata": metadata,
+                "tokens": dict(Counter(tokenize(text))),
+            }
+        )
         return doc_id
 
     def add_document(self, text: str, metadata: Optional[Dict] = None) -> int:
@@ -112,12 +113,14 @@ class VectorMemory:
             self._faiss_index = faiss.IndexFlatIP(self.dim)
         self._faiss_index.add(vector)
         doc_id = len(self.documents)
-        self.documents.append({
-            "id": doc_id,
-            "text": text,
-            "metadata": metadata,
-            "tokens": dict(Counter(tokenize(text))),
-        })
+        self.documents.append(
+            {
+                "id": doc_id,
+                "text": text,
+                "metadata": metadata,
+                "tokens": dict(Counter(tokenize(text))),
+            }
+        )
         return doc_id
 
     def _add_chroma(self, text: str, metadata: Dict) -> int:
@@ -129,12 +132,14 @@ class VectorMemory:
             self._chroma_collection = client.get_or_create_collection("aegisstack_memory")
         doc_id = len(self.documents)
         self._chroma_collection.add(ids=[str(doc_id)], documents=[text], metadatas=[metadata])
-        self.documents.append({
-            "id": doc_id,
-            "text": text,
-            "metadata": metadata,
-            "tokens": dict(Counter(tokenize(text))),
-        })
+        self.documents.append(
+            {
+                "id": doc_id,
+                "text": text,
+                "metadata": metadata,
+                "tokens": dict(Counter(tokenize(text))),
+            }
+        )
         return doc_id
 
     def search(self, query: str, k: int = 5) -> List[Dict]:
@@ -158,12 +163,14 @@ class VectorMemory:
         for document in self.documents:
             score = self._cosine(query_tokens, document.get("tokens", {}))
             if score > 0:
-                scored.append({
-                    "id": document["id"],
-                    "text": document["text"],
-                    "metadata": document.get("metadata", {}),
-                    "score": round(score, 4),
-                })
+                scored.append(
+                    {
+                        "id": document["id"],
+                        "text": document["text"],
+                        "metadata": document.get("metadata", {}),
+                        "score": round(score, 4),
+                    }
+                )
 
         scored.sort(key=lambda item: item["score"], reverse=True)
         return scored[:k]
@@ -182,12 +189,14 @@ class VectorMemory:
             if index < 0 or index >= len(self.documents):
                 continue
             document = self.documents[index]
-            results.append({
-                "id": document["id"],
-                "text": document["text"],
-                "metadata": document.get("metadata", {}),
-                "score": round(float(score), 4),
-            })
+            results.append(
+                {
+                    "id": document["id"],
+                    "text": document["text"],
+                    "metadata": document.get("metadata", {}),
+                    "score": round(float(score), 4),
+                }
+            )
         return results
 
     def _search_chroma(self, query: str, k: int) -> List[Dict]:
@@ -204,12 +213,14 @@ class VectorMemory:
         for index, text in enumerate(documents):
             metadata = metadatas[index] if index < len(metadatas) else {}
             distance = float(distances[index]) if index < len(distances) else 0.0
-            results.append({
-                "id": index,
-                "text": text,
-                "metadata": metadata,
-                "score": round(max(0.0, 1.0 - distance), 4),
-            })
+            results.append(
+                {
+                    "id": index,
+                    "text": text,
+                    "metadata": metadata,
+                    "score": round(max(0.0, 1.0 - distance), 4),
+                }
+            )
         return results
 
     def get(self, doc_id: int) -> Optional[Dict]:

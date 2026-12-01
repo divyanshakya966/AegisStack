@@ -97,15 +97,17 @@ class SastScanner:
 
         findings = []
         for issue in payload.get("results", []):
-            findings.append({
-                "engine": "bandit",
-                "severity": (issue.get("issue_severity") or "MEDIUM").upper(),
-                "confidence": (issue.get("issue_confidence") or "MEDIUM").upper(),
-                "file": issue.get("filename", target),
-                "line": issue.get("line_number", 0),
-                "rule": issue.get("test_id", ""),
-                "message": issue.get("issue_text", ""),
-            })
+            findings.append(
+                {
+                    "engine": "bandit",
+                    "severity": (issue.get("issue_severity") or "MEDIUM").upper(),
+                    "confidence": (issue.get("issue_confidence") or "MEDIUM").upper(),
+                    "file": issue.get("filename", target),
+                    "line": issue.get("line_number", 0),
+                    "rule": issue.get("test_id", ""),
+                    "message": issue.get("issue_text", ""),
+                }
+            )
 
         metrics = payload.get("metrics", {})
         _ = metrics
@@ -134,15 +136,17 @@ class SastScanner:
         for issue in payload.get("results", []):
             extra = issue.get("extra", {}) or {}
             metadata = extra.get("metadata", {}) or {}
-            findings.append({
-                "engine": "semgrep",
-                "severity": (extra.get("severity") or metadata.get("severity") or "MEDIUM").upper(),
-                "confidence": "HIGH",
-                "file": issue.get("path", target),
-                "line": issue.get("start", {}).get("line", 0),
-                "rule": issue.get("check_id", ""),
-                "message": extra.get("message", ""),
-            })
+            findings.append(
+                {
+                    "engine": "semgrep",
+                    "severity": (extra.get("severity") or metadata.get("severity") or "MEDIUM").upper(),
+                    "confidence": "HIGH",
+                    "file": issue.get("path", target),
+                    "line": issue.get("start", {}).get("line", 0),
+                    "rule": issue.get("check_id", ""),
+                    "message": extra.get("message", ""),
+                }
+            )
         return findings
 
     def _builtin_scan(self, target: str) -> List[Dict]:
@@ -169,15 +173,17 @@ class SastScanner:
             except Exception:
                 continue
             for finding in reviewer.scan(code, file_path):
-                findings.append({
-                    "engine": "builtin-patterns",
-                    "severity": finding["severity"],
-                    "confidence": "MEDIUM",
-                    "file": file_path,
-                    "line": finding["line"],
-                    "rule": finding["category"],
-                    "message": finding["message"],
-                })
+                findings.append(
+                    {
+                        "engine": "builtin-patterns",
+                        "severity": finding["severity"],
+                        "confidence": "MEDIUM",
+                        "file": file_path,
+                        "line": finding["line"],
+                        "rule": finding["category"],
+                        "message": finding["message"],
+                    }
+                )
 
         return findings
 

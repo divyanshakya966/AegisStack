@@ -3,12 +3,15 @@ Agent Brain - Core LLM orchestration and tool routing.
 """
 
 import json
+import logging
 import os
 from typing import Callable, Dict, List, Optional
 
 from agent.tools import ToolController
 from agent.memory import MemoryManager
 from agent.config import get_config
+
+LOG = logging.getLogger("aegis.brain")
 
 
 SYSTEM_PROMPT = """You are AegisStack, a local assistant for:
@@ -49,17 +52,31 @@ do not add conclusions that are not in it.
 """
 
 REPORT_TOOLS = {
-    "log_analyzer", "nmap_parser", "pcap_parser", "code_reviewer",
-    "refactor_advisor", "dependency_scanner", "sast_scanner", "vulnerability_explainer",
+    "log_analyzer",
+    "nmap_parser",
+    "pcap_parser",
+    "code_reviewer",
+    "refactor_advisor",
+    "dependency_scanner",
+    "sast_scanner",
+    "vulnerability_explainer",
 }
 
 SECURITY_TOOLS = {
-    "log_analyzer", "nmap_parser", "pcap_parser", "vulnerability_explainer",
-    "password_checker", "dependency_scanner", "sast_scanner",
+    "log_analyzer",
+    "nmap_parser",
+    "pcap_parser",
+    "vulnerability_explainer",
+    "password_checker",
+    "dependency_scanner",
+    "sast_scanner",
 }
 
 CODE_TOOLS = {
-    "code_reviewer", "refactor_advisor", "code_generator", "test_generator",
+    "code_reviewer",
+    "refactor_advisor",
+    "code_generator",
+    "test_generator",
     "project_scaffold",
 }
 
@@ -118,6 +135,7 @@ class AgentBrain:
         """Verify Ollama is running and model is available."""
         try:
             import requests
+
             resp = requests.get(f"{self.ollama_host}/api/tags", timeout=5)
             if resp.status_code == 200:
                 models = [m["name"] for m in resp.json().get("models", [])]
@@ -160,10 +178,7 @@ class AgentBrain:
             snippet = result["text"].strip().replace("\n", " ")[:400]
             snippets.append(f"[{source}] {snippet}")
 
-        return (
-            "Relevant excerpts from the indexed project (use them when they help):\n"
-            + "\n".join(snippets)
-        )
+        return "Relevant excerpts from the indexed project (use them when they help):\n" + "\n".join(snippets)
 
     def _call_llm(self, user_message: str, role: str = "default") -> str:
         """Send message to Ollama and get a response using the model for a role.
@@ -199,8 +214,9 @@ class AgentBrain:
 
             return content or "[LLM Error] the model returned an empty response"
 
-        except Exception as e:
-            return f"[LLM Error] {str(e)}"
+        except Exception:
+            LOG.exception("llm request to %s failed", self.ollama_host)
+            return "[LLM Error] the model service could not be reached"
 
     def _parse_tool_call(self, response: str) -> Optional[dict]:
         """Extract a JSON tool call from the LLM response."""
@@ -235,7 +251,7 @@ class AgentBrain:
                 elif current == "}":
                     depth -= 1
                     if depth == 0:
-                        chunk = cleaned[index:position + 1]
+                        chunk = cleaned[index : position + 1]
                         try:
                             payload = json.loads(chunk)
                         except json.JSONDecodeError:
@@ -296,8 +312,7 @@ class AgentBrain:
             tool_result = self.run_tool(tool_name, **params)
 
             follow_up = (
-                f"Tool '{tool_name}' returned:\n\n{tool_result}\n\n"
-                "Please summarize this result for the user."
+                f"Tool '{tool_name}' returned:\n\n{tool_result}\n\n" "Please summarize this result for the user."
             )
             final_response = self._call_llm(follow_up, role=self.role_for_tool(tool_name))
 
@@ -328,9 +343,7 @@ class AgentBrain:
         older = self.conversation_history[:-keep]
         recent = self.conversation_history[-keep:]
 
-        transcript = "\n".join(
-            f"{message.get('role', 'user')}: {message.get('content', '')}" for message in older
-        )
+        transcript = "\n".join(f"{message.get('role', 'user')}: {message.get('content', '')}" for message in older)
         summary = self._call_llm(
             "Summarize the following conversation in at most 8 bullet points. "
             "Keep decisions, findings and open tasks.\n\n"

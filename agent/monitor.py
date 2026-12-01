@@ -14,7 +14,6 @@ from typing import Dict, List, Optional
 from agent.alerts import CompositeNotifier, ConsoleNotifier
 from security.log_analyzer import LogAnalyzer
 
-
 DEFAULT_INTERVAL = 5
 MAX_LINES_PER_CHECK = 5000
 

@@ -6,7 +6,6 @@ import re
 from typing import List, Dict
 from datetime import datetime
 
-
 SECURITY_PATTERNS = {
     "all": [
         (r"(?i)password\s*=\s*['\"][^'\"]+['\"]", "CRITICAL", "Hardcoded password detected"),
@@ -67,8 +66,16 @@ def detect_language(filename: str, code: str) -> str:
     """Detect language from filename or code content."""
     if filename:
         ext = filename.rsplit(".", 1)[-1].lower()
-        mapping = {"py": "python", "js": "javascript", "ts": "javascript",
-                   "c": "c", "cpp": "c", "h": "c", "sql": "sql", "php": "php"}
+        mapping = {
+            "py": "python",
+            "js": "javascript",
+            "ts": "javascript",
+            "c": "c",
+            "cpp": "c",
+            "h": "c",
+            "sql": "sql",
+            "php": "php",
+        }
         if ext in mapping:
             return mapping[ext]
     if "def " in code and "import " in code:
@@ -111,13 +118,15 @@ class CodeReviewer:
         for lineno, line in enumerate(lines, 1):
             for pattern, severity, message in patterns:
                 if re.search(pattern, line):
-                    results.append({
-                        "line": lineno,
-                        "code": line.strip()[:100],
-                        "severity": severity,
-                        "message": message,
-                        "category": category,
-                    })
+                    results.append(
+                        {
+                            "line": lineno,
+                            "code": line.strip()[:100],
+                            "severity": severity,
+                            "message": message,
+                            "category": category,
+                        }
+                    )
                     break
         return results
 

@@ -83,15 +83,14 @@ class MemoryManager:
         with self._connect() as conn:
             conn.execute(
                 "INSERT INTO messages (role, content, timestamp) VALUES (?, ?, ?)",
-                (role, content, datetime.now().isoformat())
+                (role, content, datetime.now().isoformat()),
             )
 
     def get_recent_messages(self, limit: int = 20) -> List[Dict]:
         """Retrieve recent conversation messages."""
         with self._connect() as conn:
             rows = conn.execute(
-                "SELECT role, content, timestamp FROM messages ORDER BY id DESC LIMIT ?",
-                (limit,)
+                "SELECT role, content, timestamp FROM messages ORDER BY id DESC LIMIT ?", (limit,)
             ).fetchall()
         return [{"role": r[0], "content": r[1], "timestamp": r[2]} for r in reversed(rows)]
 
@@ -100,7 +99,7 @@ class MemoryManager:
         with self._connect() as conn:
             conn.execute(
                 "INSERT INTO reports (report_type, title, content, timestamp) VALUES (?, ?, ?, ?)",
-                (report_type, title, content, datetime.now().isoformat())
+                (report_type, title, content, datetime.now().isoformat()),
             )
 
     def get_reports(self, report_type: Optional[str] = None) -> List[Dict]:
@@ -110,7 +109,7 @@ class MemoryManager:
                 rows = conn.execute(
                     "SELECT id, report_type, title, content, timestamp FROM reports "
                     "WHERE report_type=? ORDER BY id DESC",
-                    (report_type,)
+                    (report_type,),
                 ).fetchall()
             else:
                 rows = conn.execute(
@@ -124,7 +123,7 @@ class MemoryManager:
             conn.execute(
                 "INSERT INTO notes (key, value, updated_at) VALUES (?, ?, ?) "
                 "ON CONFLICT(key) DO UPDATE SET value=excluded.value, updated_at=excluded.updated_at",
-                (key, value, datetime.now().isoformat())
+                (key, value, datetime.now().isoformat()),
             )
 
     def get_note(self, key: str) -> Optional[str]:
@@ -143,15 +142,14 @@ class MemoryManager:
         with self._connect() as conn:
             conn.execute(
                 "INSERT INTO actions (action, detail, status, timestamp) VALUES (?, ?, ?, ?)",
-                (action, detail, status, datetime.now().isoformat())
+                (action, detail, status, datetime.now().isoformat()),
             )
 
     def get_actions(self, limit: int = 50) -> List[Dict]:
         """Retrieve the most recent logged actions."""
         with self._connect() as conn:
             rows = conn.execute(
-                "SELECT action, detail, status, timestamp FROM actions ORDER BY id DESC LIMIT ?",
-                (limit,)
+                "SELECT action, detail, status, timestamp FROM actions ORDER BY id DESC LIMIT ?", (limit,)
             ).fetchall()
         return [{"action": r[0], "detail": r[1], "status": r[2], "timestamp": r[3]} for r in rows]
 
@@ -160,7 +158,7 @@ class MemoryManager:
         with self._connect() as conn:
             conn.execute(
                 "INSERT INTO summaries (content, message_count, timestamp) VALUES (?, ?, ?)",
-                (content, message_count, datetime.now().isoformat())
+                (content, message_count, datetime.now().isoformat()),
             )
 
     def get_latest_summary(self) -> Optional[Dict]:
@@ -185,5 +183,5 @@ class MemoryManager:
             "notes": note_count,
             "actions": action_count,
             "summaries": summary_count,
-            "db_path": self.db_path
+            "db_path": self.db_path,
         }

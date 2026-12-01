@@ -4,7 +4,6 @@ Project Scaffold - Create project folder structures and boilerplate files.
 
 import os
 
-
 PROJECT_TEMPLATES = {
     "python-cli": {
         "desc": "Python CLI application",
@@ -20,12 +19,7 @@ PROJECT_TEMPLATES = {
                 "    main()\n"
             ),
             "tests/__init__.py": "",
-            "tests/test_main.py": (
-                "import pytest\n"
-                "\n"
-                "def test_placeholder():\n"
-                "    assert True\n"
-            ),
+            "tests/test_main.py": ("import pytest\n" "\n" "def test_placeholder():\n" "    assert True\n"),
             "README.md": (
                 "# {name}\n"
                 "\n"
@@ -45,42 +39,19 @@ PROJECT_TEMPLATES = {
             ),
             "requirements.txt": "# Add your dependencies here\n",
             ".gitignore": (
-                "__pycache__/\n"
-                "*.pyc\n"
-                "*.pyo\n"
-                ".env\n"
-                "venv/\n"
-                ".venv/\n"
-                "*.egg-info/\n"
-                "dist/\n"
-                "build/\n"
+                "__pycache__/\n" "*.pyc\n" "*.pyo\n" ".env\n" "venv/\n" ".venv/\n" "*.egg-info/\n" "dist/\n" "build/\n"
             ),
-            ".env.example": (
-                "# Environment variables\n"
-                "# Copy to .env and fill in values\n"
-                "DEBUG=false\n"
-            ),
+            ".env.example": ("# Environment variables\n" "# Copy to .env and fill in values\n" "DEBUG=false\n"),
             "Makefile": (
-                "test:\n"
-                "\tpytest tests/ -v\n"
-                "\n"
-                "lint:\n"
-                "\tflake8 src/\n"
-                "\n"
-                "run:\n"
-                "\tpython src/main.py\n"
+                "test:\n" "\tpytest tests/ -v\n" "\n" "lint:\n" "\tflake8 src/\n" "\n" "run:\n" "\tpython src/main.py\n"
             ),
-        }
+        },
     },
     "python-api": {
         "desc": "Python Flask/FastAPI REST API",
         "structure": {
             "app/__init__.py": (
-                "from flask import Flask\n"
-                "\n"
-                "def create_app():\n"
-                "    app = Flask(__name__)\n"
-                "    return app\n"
+                "from flask import Flask\n" "\n" "def create_app():\n" "    app = Flask(__name__)\n" "    return app\n"
             ),
             "app/routes.py": (
                 "from flask import Blueprint, jsonify\n"
@@ -129,7 +100,7 @@ PROJECT_TEMPLATES = {
                 "```\n"
             ),
             ".env.example": "SECRET_KEY=change-this-in-production\nDEBUG=false\n",
-        }
+        },
     },
     "security-tool": {
         "desc": "Python security/pentest tool",
@@ -200,7 +171,7 @@ PROJECT_TEMPLATES = {
                 "python main.py <target>\n"
                 "```\n"
             ),
-        }
+        },
     },
     "node-api": {
         "desc": "Node.js Express REST API",
@@ -257,18 +228,9 @@ PROJECT_TEMPLATES = {
                 "}\n"
             ),
             ".gitignore": "node_modules/\n.env\n*.log\ndist/\n",
-            "README.md": (
-                "# {name}\n"
-                "\n"
-                "## Setup\n"
-                "\n"
-                "```bash\n"
-                "npm install\n"
-                "npm start\n"
-                "```\n"
-            ),
+            "README.md": ("# {name}\n" "\n" "## Setup\n" "\n" "```bash\n" "npm install\n" "npm start\n" "```\n"),
             ".env.example": "PORT=3000\nNODE_ENV=development\n",
-        }
+        },
     },
 }
 

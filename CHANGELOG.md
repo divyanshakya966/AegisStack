@@ -8,6 +8,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## [Unreleased]
 
+---
+
+## [1.2.0] — 2026-12-01
+
 ### Added
 - Per-task model routing with roles for default, code, security, fast,
   summarize and vision, resolved from a local configuration file
@@ -122,9 +126,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ---
 
-## [Unreleased]
+## Planned
 
-### Planned
 - Multi-agent coordination
 - Threat intelligence feed integration (Shodan, VirusTotal)
 - Git repository security scanning

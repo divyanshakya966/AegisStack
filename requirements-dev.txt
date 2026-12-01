@@ -2,7 +2,7 @@
 pytest>=7.4.0
 pytest-cov>=4.1.0
 flake8>=6.1.0
-black>=23.0.0
+black>=26.10.1
 pre-commit>=3.6.0
 
 # Test client for the web dashboard tests

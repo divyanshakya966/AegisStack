@@ -64,6 +64,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 - `AgentBrain` and `ToolController` take their model, Ollama host and data
   paths from the resolved configuration
 - `main.py` accepts `--version` and honours the configured bind address
+- The container image publishes only the release version, the series version
+  and the moving branch and `latest` tags; the per-commit tag is dropped and
+  the source revision stays available in the image labels
+- The container workflow prunes the package versions that no published tag
+  points to, so superseded builds do not pile up in the registry
 
 ### Removed
 - The optional voice interface (`ui/voice.py`, the `voice` CLI command and the

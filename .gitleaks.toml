@@ -13,8 +13,8 @@ regexes = [
     "generic-api-key",
 ]
 paths = [
-    "tests/**/*",
-    "*.example",
-    "*.sample",
-    "config.example.*",
+    "tests/.*",
+    ".*\\.example",
+    ".*\\.sample",
+    "config\\.example\\..*",
 ]

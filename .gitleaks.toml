@@ -1,17 +1,16 @@
 # Gitleaks configuration for AegisStack
 
 [extend]
-# Use default rules but with modifications
 use_default = true
 
 [allowlist]
 description = "Test files and example configs with fake credentials"
 regexes = [
-    '(?i)password\s*=\s*["\'][^"\']+["\']',
-    '(?i)api_?key\s*=\s*["\'][^"\']+["\']',
-    '(?i)secret\s*=\s*["\'][^"\']+["\']',
-    '(?i)token\s*=\s*["\'][^"\']+["\']',
-    'generic-api-key',
+    "(?i)password\\s*=\\s*[\"'][^\"']+[\"']",
+    "(?i)api_?key\\s*=\\s*[\"'][^\"']+[\"']",
+    "(?i)secret\\s*=\\s*[\"'][^\"']+[\"']",
+    "(?i)token\\s*=\\s*[\"'][^\"']+[\"']",
+    "generic-api-key",
 ]
 paths = [
     "tests/**/*",

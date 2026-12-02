@@ -2,16 +2,21 @@
 """Simple fuzz test for AegisStack using Atheris."""
 
 import sys
-import atheris
+
+try:
+    import atheris
+except ImportError:
+    atheris = None
+
+from aegisstack.dev.code_review import CodeReviewer
 
 # Import modules to fuzz
 from aegisstack.security.log_analyzer import LogAnalyzer
-from aegisstack.security.vulnerability import VulnerabilityExplainer
-from aegisstack.dev.code_review import CodeReviewer
 from aegisstack.security.password_checker import PasswordChecker
+from aegisstack.security.vulnerability import VulnerabilityExplainer
 
 
-def test_log_analyzer(data: bytes) -> None:
+def fuzz_log_analyzer(data: bytes) -> None:
     """Fuzz the log analyzer."""
     try:
         analyzer = LogAnalyzer()
@@ -21,7 +26,7 @@ def test_log_analyzer(data: bytes) -> None:
         pass
 
 
-def test_vulnerability_explainer(data: bytes) -> None:
+def fuzz_vulnerability_explainer(data: bytes) -> None:
     """Fuzz the vulnerability explainer."""
     try:
         explainer = VulnerabilityExplainer()
@@ -31,7 +36,7 @@ def test_vulnerability_explainer(data: bytes) -> None:
         pass
 
 
-def test_code_reviewer(data: bytes) -> None:
+def fuzz_code_reviewer(data: bytes) -> None:
     """Fuzz the code reviewer."""
     try:
         reviewer = CodeReviewer()
@@ -41,7 +46,7 @@ def test_code_reviewer(data: bytes) -> None:
         pass
 
 
-def test_password_checker(data: bytes) -> None:
+def fuzz_password_checker(data: bytes) -> None:
     """Fuzz the password checker."""
     try:
         checker = PasswordChecker()
@@ -52,12 +57,18 @@ def test_password_checker(data: bytes) -> None:
 
 
 def main():
-    atheris.Setup(sys.argv, [
-        test_log_analyzer,
-        test_vulnerability_explainer,
-        test_code_reviewer,
-        test_password_checker,
-    ])
+    if atheris is None:
+        print("Atheris not available, skipping fuzz tests")
+        return
+    atheris.Setup(
+        sys.argv,
+        [
+            fuzz_log_analyzer,
+            fuzz_vulnerability_explainer,
+            fuzz_code_reviewer,
+            fuzz_password_checker,
+        ],
+    )
     atheris.Fuzz()
 
 

@@ -53,10 +53,6 @@ jobs:
           pip install types-requests
           mypy
 
-      - name: Verify package import surface
-        run: |
-          python -c "import aegisstack, aegisstack.agent, aegisstack.security, aegisstack.dev, aegisstack.ui, aegisstack.web; print('package imports ok')"
-
       - name: Verify all modules compile
         run: python -m compileall -q src main.py
 

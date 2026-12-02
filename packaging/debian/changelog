@@ -1,4 +1,4 @@
-aegisstack (1.2.0-1) unstable; urgency=medium
+aegisstack (2.0.0-1) unstable; urgency=medium
 
   * Package the tool as a proper Debian archive so that `apt install
     aegisstack` provides the `aegis` command on Kali Linux and Ubuntu.

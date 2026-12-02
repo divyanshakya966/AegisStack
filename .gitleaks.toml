@@ -4,13 +4,7 @@
 # Use default rules but with modifications
 
 [allowlist]
-description = "Test files with fake API keys"
-paths = [
-    "tests/**/*",
-]
-
-[allowlist]
-description = "Test code with fake passwords and API keys"
+description = "Test files and example configs with fake credentials"
 regexes = [
     '(?i)password\s*=\s*["\'][^"\']+["\']',
     '(?i)api_?key\s*=\s*["\'][^"\']+["\']',
@@ -19,11 +13,6 @@ regexes = [
 ]
 paths = [
     "tests/**/*",
-]
-
-[allowlist]
-description = "Example config files with placeholder values"
-paths = [
     "*.example",
     "*.sample",
     "config.example.*",

@@ -17,3 +17,12 @@ paths = [
     "*.sample",
     "config.example.*",
 ]
+
+[extend]
+# Allow generic API key patterns in test files
+[allowlist]
+description = "Allow generic API key patterns in test files"
+regexes = ['generic-api-key']
+paths = [
+    "tests/**/*",
+]

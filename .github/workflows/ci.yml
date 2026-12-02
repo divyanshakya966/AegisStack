@@ -49,7 +49,9 @@ jobs:
         run: black --check --line-length 120 src tests main.py
 
       - name: Run mypy
-        run: mypy
+        run: |
+          pip install types-requests
+          mypy
 
       - name: Verify package import surface
         run: |
@@ -267,8 +269,9 @@ jobs:
           apt-get update
           apt-get install -y --no-install-recommends \
             git ca-certificates \
-            build-essential debhelper dh-python pybuild \
-            python3-all python3-setuptools python3-pytest python3-pip
+            build-essential debhelper dh-python pybuild pybuild-plugin-pyproject \
+            python3-all python3-setuptools python3-pytest python3-pip \
+            python3-requests python3-rich
 
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 

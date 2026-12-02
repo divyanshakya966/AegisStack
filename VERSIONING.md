@@ -23,8 +23,8 @@ AegisStack follows semantic versioning.
 
 Pre-release versions use a suffix, for example `1.2.0-rc.1`.
 
-The version is declared in `agent/config.py` and exposed by
-`python main.py --version` and `GET /api/version`. The release workflow
+The version is declared in `src/aegisstack/agent/config.py` and exposed by
+`aegis --version` and `GET /api/version`. The release workflow
 verifies that the tag matches the declared version, so the two cannot drift.
 
 ## Support Policy

@@ -177,7 +177,7 @@ Do not route factual security questions to a model you have not checked.
 ## Checking What You Have
 
 ```bash
-python main.py --list-models
+aegis --list-models
 ```
 
 ```text
@@ -207,7 +207,7 @@ model <name>  Switch the default model for this session
 And the resolved configuration, with secrets masked:
 
 ```bash
-python main.py --show-config
+aegis --show-config
 ```
 
 ## Configuring for Other Users
@@ -230,7 +230,7 @@ The steps for a new user are:
 3. Run the discovery command and pick a model for each role.
 
    ```bash
-   python main.py --list-models
+   aegis --list-models
    ```
 
 4. Edit `config.local.json` and set the `models` mapping.
@@ -238,8 +238,8 @@ The steps for a new user are:
 5. Verify.
 
    ```bash
-   python main.py --show-config
-   printf 'models\nexit\n' | python main.py
+   aegis --show-config
+   printf 'models\nexit\n' | aegis
    ```
 
 A minimal file that works for most people:
@@ -285,13 +285,13 @@ the role you need for that run:
 
 ```bash
 # Use the code model for this one-off review
-AEGIS_MODEL_ROLE="default=qwen2.5-coder:7b" python main.py --review-code app.py
+AEGIS_MODEL_ROLE="default=qwen2.5-coder:7b" aegis --review-code app.py
 ```
 
 To run the whole session on another model:
 
 ```bash
-python main.py --model qwen2.5-coder:7b
+aegis --model qwen2.5-coder:7b
 ```
 
 Inside an interactive session:
@@ -322,5 +322,5 @@ paths never contact Ollama.
 | The agent answers in prose instead of using a tool | The model does not follow the JSON contract | Use a model with tool support, or run the tool directly from the CLI |
 | The answer is empty | A reasoning model consumed the whole output budget | The agent retries automatically; raise the model's context or use a faster one |
 | `ignoring unknown configuration key` | A typo in the config file | Correct the key name; the valid list is in this document |
-| The config file is not picked up | Wrong path | Check `python main.py --show-config`, which prints the file it used |
+| The config file is not picked up | Wrong path | Check `aegis --show-config`, which prints the file it used |
 | A role resolves to the wrong model | The role is absent from the mapping | Add the role, or set `default` so the fallback is explicit |

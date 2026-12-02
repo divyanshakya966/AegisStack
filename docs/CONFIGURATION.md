@@ -24,10 +24,11 @@ Settings are resolved in this order, highest priority first:
 3. The local configuration file (`config.local.json`)
 4. Built-in default
 
-Invalid values are rejected safely: an unparsable integer or an out-of-range
-value logs a warning and falls back to the default instead of failing the
-process. The only exception is an unknown option name passed programmatically,
-which raises `AttributeError`.
+Invalid values are rejected safely: an unparsable integer, an out-of-range
+value or a value of the wrong type logs a warning and falls back to the
+default instead of failing the process. A configuration file whose root is
+not a JSON object is ignored entirely. The only exception is an unknown
+option name passed programmatically, which raises `AttributeError`.
 
 ## The Local Configuration File
 
@@ -45,6 +46,7 @@ The file is searched in this order:
 | 1 | the path in `AEGIS_CONFIG_FILE` |
 | 2 | `<project>/config.local.json` |
 | 3 | `~/.config/aegisstack/config.json` |
+| 4 | `~/.aegisstack/config.json` |
 
 It accepts the same settings as the environment plus a `models` mapping:
 
@@ -90,7 +92,7 @@ below:
 Inspect what was resolved, with secrets masked:
 
 ```bash
-python main.py --show-config
+aegis --show-config
 ```
 
 The full model routing guide is in [MODELS.md](MODELS.md).
@@ -110,7 +112,7 @@ The full model routing guide is in [MODELS.md](MODELS.md).
 
 | Variable | Default | Purpose |
 |----------|---------|---------|
-| `AEGIS_DATA_DIR` | `<project>/data` | Directory holding `memory.db` and `vector_index.json` |
+| `AEGIS_DATA_DIR` | `<project>/data` in a checkout, `~/.local/share/aegisstack` once installed | Directory holding `memory.db` and `vector_index.json` |
 | `AEGIS_REPORTS_DIR` | `<cwd>/reports` | Directory where exported reports are written |
 
 ### Web dashboard
@@ -143,21 +145,34 @@ The full model routing guide is in [MODELS.md](MODELS.md).
 | `--interval` | none | Poll interval in seconds for `--monitor` |
 | `--no-memory` | none | Disables SQLite persistence for the run |
 | `--verbose` | none | Enables verbose agent output |
+| `--json` | none | Emits findings as JSON on stdout |
+| `--sarif` | none | Emits findings as SARIF 2.1.0 on stdout |
+| `--output` | none | Writes the report to a file instead of stdout |
+| `--fail-on` | none | Exit with code 2 when findings meet the threshold (`critical`, `high`, `medium`, `low`) |
 | `--version` | none | Prints the version and exits |
 
 ## Directory Layout
 
 ```text
 <project root>/
-├── agent/            LLM orchestration, tools, memory, reporting
-├── security/         Log, nmap, pcap, vulnerability and password analysis
-├── dev/              Code review, generation, scaffolding, dependency and SAST scanning
-├── ui/               Interactive CLI
-├── web/              FastAPI dashboard, templates and static assets
+├── src/aegisstack/
+│   ├── agent/        LLM orchestration, tools, memory, reporting, approvals
+│   ├── security/     Log, nmap, pcap, vulnerability and password analysis
+│   ├── dev/          Code review, generation, scaffolding, dependency and SAST scanning
+│   ├── ui/           Interactive CLI
+│   ├── web/          FastAPI dashboard, templates and static assets
+│   ├── cli.py        Argument parsing and the `aegis` entry point
+│   └── __init__.py   Version and path constants
 ├── data/             Persistent state (git-ignored contents)
 ├── reports/          Exported reports (git-ignored contents)
-└── main.py           Entry point
+├── main.py           Compatibility shim, calls `aegisstack.cli:main`
+└── pyproject.toml    Package metadata, dependencies and tooling configuration
 ```
+
+Once installed, the package lives under `site-packages/aegisstack` and the
+data directory moves to `~/.local/share/aegisstack` unless `AEGIS_DATA_DIR`
+says otherwise. The data directory is created with mode `0700`, and the
+database and exported reports with mode `0600`.
 
 ## Persistent Data
 
@@ -166,10 +181,12 @@ Two files are created under `AEGIS_DATA_DIR`:
 | File | Contents | Backup notes |
 |------|----------|--------------|
 | `memory.db` | SQLite database with messages, reports, notes, actions and summaries | Copy the file while the agent is stopped, or use `sqlite3 memory.db ".backup out.db"` while it runs |
-| `vector_index.json` | Vector memory index | Regenerable; the knowledge base can be rebuilt with `python main.py --index <dir>` |
+| `vector_index.json` | Vector memory index | Regenerable; the knowledge base can be rebuilt with `aegis --index <dir>` |
 
 Both are excluded from version control. They contain conversation content and
-may contain sensitive material, so treat them as confidential.
+may contain sensitive material, so treat them as confidential. The audit
+trail inside `memory.db` stores the redacted parameters of every tool call
+and whether it was approved.
 
 ## Logging
 
@@ -225,7 +242,7 @@ Local analysis with a separate data directory:
 ```bash
 export AEGIS_DATA_DIR=/srv/aegis/state
 export AEGIS_MODEL=codellama
-python main.py --analyze-log /var/log/auth.log
+aegis --analyze-log /var/log/auth.log
 ```
 
 Hardened dashboard behind a reverse proxy:
@@ -237,7 +254,7 @@ export AEGIS_API_TOKEN="$(openssl rand -hex 32)"
 export AEGIS_LOG_FORMAT=json
 export AEGIS_LOG_FILE=/var/log/aegis/aegis.log
 export AEGIS_RATE_LIMIT_PER_MINUTE=30
-python main.py --serve
+aegis --serve
 ```
 
 Verbose local debugging:
@@ -245,5 +262,5 @@ Verbose local debugging:
 ```bash
 export AEGIS_LOG_FORMAT=text
 export LOG_LEVEL=DEBUG
-python main.py --verbose
+aegis --verbose
 ```

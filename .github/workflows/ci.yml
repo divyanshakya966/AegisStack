@@ -22,7 +22,7 @@ env:
 
 jobs:
   lint:
-    name: Lint and formatting checks
+    name: Lint, format and type checks
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
@@ -35,26 +35,28 @@ jobs:
         with:
           python-version: "3.12"
           cache: pip
-          cache-dependency-path: |
-            requirements.txt
-            requirements-dev.txt
-            requirements-web.txt
+          cache-dependency-path: pyproject.toml
 
       - name: Install lint tooling
         run: |
           python -m pip install --upgrade pip
-          pip install flake8==7.5.0
+          pip install "ruff==0.14.4" "mypy==1.18.2" "black==26.10.1"
 
-      - name: Run flake8
-        run: |
-          flake8 . --count --max-line-length=120 --extend-ignore=E203,W503 --statistics
+      - name: Run ruff
+        run: ruff check .
+
+      - name: Check formatting
+        run: black --check --line-length 120 src tests main.py
+
+      - name: Run mypy
+        run: mypy
 
       - name: Verify package import surface
         run: |
-          python -c "import agent, security, dev, ui; print('package imports ok')"
+          python -c "import aegisstack, aegisstack.agent, aegisstack.security, aegisstack.dev, aegisstack.ui, aegisstack.web; print('package imports ok')"
 
       - name: Verify all modules compile
-        run: python -m compileall -q agent security dev ui web main.py
+        run: python -m compileall -q src main.py
 
   test:
     name: Tests (Python ${{ matrix.python-version }})
@@ -64,7 +66,7 @@ jobs:
       fail-fast: false
       matrix:
         os: [ubuntu-latest]
-        python-version: ["3.10", "3.11", "3.12", "3.13"]
+        python-version: ["3.10", "3.11", "3.12", "3.13", "3.15"]
         include:
           - os: macos-latest
             python-version: "3.12"
@@ -81,18 +83,20 @@ jobs:
         with:
           python-version: ${{ matrix.python-version }}
           cache: pip
-          cache-dependency-path: |
-            requirements.txt
-            requirements-dev.txt
-            requirements-web.txt
+          cache-dependency-path: pyproject.toml
 
-      - name: Install dependencies
+      - name: Install the package and test dependencies
         run: |
           python -m pip install --upgrade pip
-          pip install -r requirements-dev.txt
+          pip install -e ".[dev,web]"
+
+      - name: Verify the console script is installed
+        run: |
+          aegis --version
+          aegis --help > /dev/null
 
       - name: Run tests with coverage
-        run: pytest tests/ -v --cov=. --cov-report=xml --cov-report=term-missing --cov-fail-under=${{ env.COVERAGE_MIN }}
+        run: pytest tests/ -v --cov=src/aegisstack --cov-report=xml --cov-report=term-missing --cov-fail-under=${{ env.COVERAGE_MIN }}
 
       - name: Upload coverage artifact
         if: matrix.os == 'ubuntu-latest' && matrix.python-version == '3.12'
@@ -126,15 +130,12 @@ jobs:
         with:
           python-version: "3.12"
           cache: pip
-          cache-dependency-path: |
-            requirements.txt
-            requirements-dev.txt
-            requirements-web.txt
+          cache-dependency-path: pyproject.toml
 
-      - name: Install dependencies
+      - name: Install the package and test dependencies
         run: |
           python -m pip install --upgrade pip
-          pip install -r requirements-dev.txt
+          pip install -e ".[dev,web]"
 
       - name: Verify the one-shot CLI modes
         shell: bash
@@ -143,12 +144,12 @@ jobs:
           mkdir -p tmp
           printf 'Jan 15 14:01:22 server sshd[1]: Failed password for root from 10.0.0.1 port 22 ssh2\n' > tmp/auth.log
           printf 'import os\nos.system("rm -rf /")\n' > tmp/app.py
-          python main.py --analyze-log tmp/auth.log > tmp/log-report.txt
-          python main.py --review-code tmp/app.py > tmp/code-report.txt
-          python main.py --cve CVE-2021-44228 > tmp/cve-report.txt
-          python main.py --refactor tmp/app.py > tmp/refactor-report.txt
-          python main.py --deps . > tmp/deps-report.txt
-          python main.py --sast . > tmp/sast-report.txt
+          aegis --analyze-log tmp/auth.log > tmp/log-report.txt
+          aegis --review-code tmp/app.py > tmp/code-report.txt
+          aegis --cve CVE-2021-44228 > tmp/cve-report.txt
+          aegis --refactor tmp/app.py > tmp/refactor-report.txt
+          aegis --deps . > tmp/deps-report.txt
+          aegis --sast . > tmp/sast-report.txt
           grep -q "SSH Brute Force" tmp/log-report.txt
           grep -q "CVE-2021-44228" tmp/cve-report.txt
           test -s tmp/code-report.txt
@@ -160,9 +161,9 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          python main.py --export latest --formats md,html,pdf > tmp/export.txt || true
+          aegis --export latest --formats md,html,pdf > tmp/export.txt || true
           python -c "
-          from agent.reporter import ReportExporter
+          from aegisstack.agent.reporter import ReportExporter
           result = ReportExporter().export('threat summary', title='CI Report', formats=['md', 'html', 'pdf'])
           assert all('path' in item for item in result), result
           print('report export ok')
@@ -172,7 +173,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          python -m uvicorn web.app:create_app --factory --host 127.0.0.1 --port 8099 &
+          python -m uvicorn aegisstack.web.app:create_app --factory --host 127.0.0.1 --port 8099 &
           server_pid=$!
           trap "kill $server_pid" EXIT
           for _ in $(seq 1 30); do
@@ -225,7 +226,7 @@ jobs:
             echo "the image must not run as root (got '$user')" >&2
             exit 1
           fi
-          docker run --rm --entrypoint python aegisstack:ci -c "import agent; print('container import ok')"
+          docker run --rm --entrypoint aegis aegisstack:ci --version
 
       - name: Scan the image with Trivy
         uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
@@ -252,3 +253,76 @@ jobs:
         with:
           sarif_file: trivy-results.sarif
           category: trivy-container
+
+  package-deb:
+    name: Debian package
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    container: debian:bookworm
+    permissions:
+      contents: read
+    steps:
+      - name: Install the build dependencies
+        run: |
+          apt-get update
+          apt-get install -y --no-install-recommends \
+            git ca-certificates \
+            build-essential debhelper dh-python pybuild \
+            python3-all python3-setuptools python3-pytest python3-pip
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      - name: Build the package
+        run: ./packaging/debian/build.sh
+
+      - name: Verify the archive
+        shell: bash
+        run: |
+          set -euo pipefail
+          ls -1 dist/*.deb
+          dpkg-deb --info dist/aegisstack_*.deb | grep -E "Package|Version"
+          dpkg-deb --contents dist/aegisstack_*.deb | grep -q "/usr/bin/aegis"
+          dpkg-deb --contents dist/aegisstack_*.deb | grep -q "aegisstack.service"
+
+      - name: Upload the package
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: debian-package
+          path: dist/*.deb
+          retention-days: 14
+
+  package-rpm:
+    name: RPM package
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    container: fedora:latest
+    permissions:
+      contents: read
+    steps:
+      - name: Install the build dependencies
+        run: |
+          dnf install -y git rpm-build python3-pip python3-setuptools \
+            python3-wheel python3-pytest python3-requests python3-rich \
+            systemd-rpm-macros
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      - name: Build the package
+        run: ./packaging/rpm/build.sh
+
+      - name: Verify the archives
+        shell: bash
+        run: |
+          set -euo pipefail
+          ls -1 dist/*.rpm
+          rpm -qip dist/aegisstack-*.noarch.rpm | grep -E "Name|Version"
+          rpm -qpl dist/aegisstack-*.noarch.rpm | grep -q "/usr/bin/aegis"
+          rpm -qpl dist/aegisstack-*.noarch.rpm | grep -q "aegisstack.service"
+          rpm -qpl dist/aegisstack-*.noarch.rpm | grep -q "bash-completion"
+
+      - name: Upload the packages
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: rpm-packages
+          path: dist/*.rpm
+          retention-days: 14

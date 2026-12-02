@@ -3,7 +3,8 @@ Tests for security/log_analyzer.py
 """
 
 import pytest
-from security.log_analyzer import LogAnalyzer
+
+from aegisstack.security.log_analyzer import LogAnalyzer
 
 
 @pytest.fixture

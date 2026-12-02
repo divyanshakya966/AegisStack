@@ -56,7 +56,7 @@ The design constraints are deliberate:
 | Cybersecurity | Log threat detection, nmap parsing, PCAP text export analysis, offline and live CVE explanation, password strength scoring |
 | Software development | Multi-language static code review, code and test generation, project scaffolding, refactoring advice |
 | Supply chain | Dependency auditing (`pip-audit`, `npm audit`, bundled advisory database), SAST (Bandit, Semgrep, built-in patterns) |
-| Automation | Safe file reading, whitelisted command execution with confirmation gates, scheduled log monitoring, console/file/webhook alerting |
+| Automation | Safe file reading, whitelisted command execution with approval gates, scheduled log monitoring, console/file/webhook alerting |
 | Memory | SQLite conversations and audit trail, vector memory with FAISS, ChromaDB or a dependency-free fallback, searchable project knowledge base |
 | Interfaces | Interactive CLI, one-shot CLI modes, local FastAPI dashboard |
 | Reporting | Markdown, HTML and dependency-free PDF export, plus an OpenAPI-documented HTTP API |
@@ -71,6 +71,18 @@ The design constraints are deliberate:
 
 ### Installation
 
+AegisStack installs a single command, `aegis`, the same way the security
+tools on Kali Linux are installed.
+
+**From PyPI (recommended)**
+
+```bash
+pip install aegisstack            # the core tool
+pip install "aegisstack[web]"     # with the dashboard
+```
+
+**From a checkout**
+
 ```bash
 git clone https://github.com/divyanshakya966/AegisStack.git
 cd AegisStack
@@ -78,29 +90,72 @@ cd AegisStack
 python3 -m venv venv
 source venv/bin/activate            # Windows: venv\Scripts\activate
 pip install --upgrade pip
-pip install -r requirements.txt
+pip install -e ".[web]"
 
 ollama pull llama3                  # optional, for natural-language routing
-python main.py
+aegis
 ```
+
+**On Kali Linux, Debian and Ubuntu**
+
+```bash
+sudo apt install ./aegisstack_*.deb
+aegis --help
+```
+
+**On Fedora, RHEL and openSUSE**
+
+```bash
+sudo dnf install ./aegisstack-*.noarch.rpm
+aegis --help
+```
+
+Build the archives yourself with `make packages`, or pull the published
+container image:
+
+```bash
+make deb       # dist/aegisstack_<version>_all.deb
+make rpm       # dist/aegisstack-<version>-1.noarch.rpm
+docker pull ghcr.io/divyanshakya966/aegisstack:latest
+```
+
+Both package formats install the same `aegis` command, the bash and zsh
+completion scripts, a hardened systemd unit and an environment file. The
+dashboard runtime is an optional companion package, `aegisstack-web`.
 
 Verify:
 
 ```bash
-python main.py --version
-python main.py --analyze-log /var/log/auth.log
+aegis --version
+aegis --analyze-log /var/log/auth.log
 python -m pytest tests/ -q
 ```
+
+### Command summary
+
+| Command | Purpose |
+|---------|---------|
+| `aegis` | Interactive assistant |
+| `aegis --sast <path>` | Static analysis (Bandit/Semgrep) |
+| `aegis --deps <path>` | Dependency vulnerability audit |
+| `aegis --review-code <file>` | Review a source file |
+| `aegis --analyze-log <file>` | Analyse a log file for threats |
+| `aegis --cve <CVE-ID> [--live]` | Explain a vulnerability |
+| `aegis --serve` | Local web dashboard |
+| `aegis --show-config` | Print the resolved configuration, secrets masked |
+| `aegis --version` | Print the version |
+
+Run `aegis --help` for the full list.
 
 ## Usage
 
 ### Interactive mode
 
 ```bash
-python main.py                     # default model
-python main.py --model codellama   # better for code tasks
-python main.py --no-memory         # disable persistence
-python main.py --verbose           # debug output
+aegis                     # default model
+aegis --model codellama   # better for code tasks
+aegis --no-memory         # disable persistence
+aegis --verbose           # debug output
 ```
 
 Type `help` inside the session for the command list.
@@ -144,21 +199,21 @@ These bypass the model entirely, so they are deterministic and suitable for
 scripting and CI.
 
 ```bash
-python main.py --analyze-log /var/log/auth.log
-python main.py --review-code myapp.py
-python main.py --refactor myapp.py
-python main.py --cve CVE-2021-44228 --live
-python main.py --pcap capture.txt
-python main.py --deps .
-python main.py --sast src/
-python main.py --index .
-python main.py --export latest --formats md,html,pdf
-python main.py --monitor /var/log/auth.log --interval 10
-python main.py --serve --port 8000
+aegis --analyze-log /var/log/auth.log
+aegis --review-code myapp.py
+aegis --refactor myapp.py
+aegis --cve CVE-2021-44228 --live
+aegis --pcap capture.txt
+aegis --deps .
+aegis --sast src/
+aegis --index .
+aegis --export latest --formats md,html,pdf
+aegis --monitor /var/log/auth.log --interval 10
+aegis --serve --port 8000
 
 # Inspect the model setup
-python main.py --list-models
-python main.py --show-config
+aegis --list-models
+aegis --show-config
 ```
 
 ### Natural language
@@ -175,7 +230,7 @@ You: What are the risks of leaving port 445 open?
 ```bash
 pip install fastapi uvicorn python-multipart
 export AEGIS_API_TOKEN="$(openssl rand -hex 32)"   # optional on localhost
-python main.py --serve
+aegis --serve
 ```
 
 Open <http://127.0.0.1:8000>. The dashboard provides chat, log upload and
@@ -205,15 +260,24 @@ Implemented controls:
 
 - Command execution against a fixed whitelist with shell metacharacters blocked.
 - Explicit human confirmation for sensitive commands and sensitive paths.
+- Approval is enforced by a signed, single-purpose token bound to the exact
+  action and target, so a confirmation for one command cannot be replayed for
+  another.
 - A closed tool vocabulary; unknown tool names from the model are rejected.
+- Privileged parameters (`confirmed`, `force`, `bypass`, ...) are stripped
+  from every model-issued tool call, so the model cannot approve itself.
+- Knowledge-base content is fenced and marked untrusted, so a poisoned
+  document cannot turn into an instruction.
 - Optional bearer-token authentication on the dashboard API, compared in
-  constant time.
+  constant time, with throttling after repeated failures.
+- The dashboard refuses to bind to a non-loopback address without a token.
 - Per-client rate limiting and upload size limits.
 - A strict Content-Security-Policy plus the standard hardening headers, with no
   third-party assets.
 - Generic error responses; stack traces are logged, never returned.
-- An audit trail of every tool invocation, with structured JSON logs and
-  request identifiers.
+- The interactive API documentation is disabled in production builds.
+- An audit trail of every tool invocation, with redacted parameters, the
+  approval state, structured JSON logs and request identifiers.
 - Outbound vulnerability lookups are opt-in per request.
 
 The full analysis, including accepted risks, is in
@@ -265,8 +329,8 @@ stored beside them stay out of the repository.
 
 ```bash
 cp config.example.json config.local.json
-python main.py --list-models     # show the installed models and the routing
-python main.py --show-config     # show the resolved configuration, secrets masked
+aegis --list-models     # show the installed models and the routing
+aegis --show-config     # show the resolved configuration, secrets masked
 ```
 
 ```json
@@ -318,7 +382,7 @@ without `pip-audit` a bundled advisory database is used.
 
 ### Add a tool
 
-1. Implement the analysis logic in `security/`, `dev/` or `agent/`.
+1. Implement the analysis logic in `src/aegisstack/security/`, `src/aegisstack/dev/` or `src/aegisstack/agent/`.
 2. Register the instance in `ToolController.__init__`.
 3. Add the dispatch entry in `ToolController._dispatch`:
 
@@ -326,8 +390,8 @@ without `pip-audit` a bundled advisory database is used.
    self._dispatch["my_tool"] = ("my_tool", "analyze")
    ```
 
-4. Add a CLI shortcut in `ui/cli.py`, list the tool in `REPORT_TOOLS` in
-   `agent/brain.py` if it returns a report, and add tests.
+4. Add a CLI shortcut in `src/aegisstack/ui/cli.py`, list the tool in `REPORT_TOOLS` in
+   `src/aegisstack/agent/brain.py` if it returns a report, and add tests.
 
 The tool list sent to the model is generated from the dispatch table, so no
 prompt change is required.
@@ -342,26 +406,66 @@ prompt change is required.
 
 Force one with `VectorMemory(backend="faiss")`.
 
+## CI and machine-readable output
+
+Every one-shot scan can emit JSON or SARIF on stdout and set a meaningful
+exit code, so it can be dropped straight into a pipeline.
+
+```bash
+aegis --sast src/ --json --fail-on critical     # exit 2 when criticals are found
+aegis --deps . --sarif --output findings.sarif
+aegis --review-code app.py --json > review.json
+```
+
+| Exit code | Meaning |
+|-----------|---------|
+| `0` | Success, no findings at or above the threshold |
+| `1` | Error, the scan could not complete |
+| `2` | Findings were detected at or above `--fail-on` |
+| `130` | Interrupted by the user |
+| `-1` | The request was not handled |
+
+Human-readable logs always go to stderr, so `--json` output stays parseable
+even when a scan emits progress messages.
+
+### Use as a GitHub Action
+
+```yaml
+- uses: divyanshakya966/AegisStack/action@v1
+  with:
+    scan: sast
+    path: src/
+    fail-on: high
+```
+
+The action uploads the SARIF report and the JSON findings as build
+artifacts, and fails the job when the threshold is met.
+
 ## Development and CI
 
 ```bash
-pip install -r requirements-dev.txt
+pip install -e ".[dev,web]"
 pre-commit install
 
-pytest tests/ -v --cov=. --cov-report=term-missing
-flake8 . --max-line-length=120 --extend-ignore=E203,W503
+pytest tests/ -v --cov=src/aegisstack --cov-report=term-missing
+ruff check .
+black --check --line-length 120 src tests main.py
+mypy
 ```
+
+Or use the Makefile targets: `make install-dev`, `make test`, `make lint`,
+`make typecheck`, `make check`, `make lock`.
 
 | Workflow | Purpose |
 |----------|---------|
-| `ci.yml` | Lint, tests on Python 3.10 to 3.13 across Linux, macOS and Windows, end-to-end CLI and dashboard smoke test, container build and Trivy scan |
+| `ci.yml` | Lint, tests on Python 3.10 to 3.15 across Linux, macOS and Windows, end-to-end CLI and dashboard smoke test, container build and Trivy scan |
 | `codeql.yml` | CodeQL analysis for Python, weekly |
-| `security.yml` | Secret scanning, dependency review and audit, filesystem scan, SBOM, Semgrep, OpenSSF Scorecard |
+| `security.yml` | Secret scanning, dependency review and audit of the hash-pinned lockfile, filesystem scan, SBOM, Semgrep, OpenSSF Scorecard |
 | `container.yml` | Multi-architecture image build, scan, push to GHCR, cosign signing |
 | `release.yml` | Version verification, tests, SBOM, GitHub release, attestation |
 
-The pipeline enforces a coverage floor of 70 percent. Current coverage is 72
-percent across 214 passing tests. Details are in [docs/TESTING.md](docs/TESTING.md).
+The pipeline enforces a coverage floor of 70 percent. Current coverage is 74
+percent across 272 passing tests. Details are in [docs/TESTING.md](docs/TESTING.md).
 
 ## Documentation
 

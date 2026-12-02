@@ -8,6 +8,75 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## [Unreleased]
 
+### Added
+- The project is packaged and installs the `aegis` command, the same shape as
+  the security tools shipped with Kali Linux
+- Debian package under `packaging/debian/` with a build script, a separate
+  `aegisstack-web` package for the dashboard dependencies and a systemd unit
+- RPM package under `packaging/rpm/` for Fedora, RHEL and openSUSE, with the
+  same package split (`aegisstack`, `aegisstack-web`, `python3-aegisstack`)
+  and the same systemd unit as the Debian package
+- `make rpm` and `make packages` targets, and RPM builds in CI and in the
+  release workflow, so the Fedora archive is published next to the Debian one
+- Bash and Zsh completion scripts under `packaging/completions/`
+- Machine-readable output for the one-shot modes: `--json`, `--sarif`,
+  `--output` and `--fail-on`, with documented exit codes (`0` success, `1`
+  error, `2` findings above the threshold, `130` interrupted)
+- `src/aegisstack/agent/findings.py`, which normalises scanner output into
+  JSON and SARIF 2.1.0 documents
+- Structured findings on the SAST scanner, the dependency scanner and the
+  code reviewer, including a stable rule identifier for every finding
+- A reusable composite GitHub Action under `action/` that runs a scan, fails
+  the job at the configured threshold and uploads the SARIF and JSON reports
+- `ApprovalAuthority`, which mints HMAC-signed approval tokens bound to the
+  exact action and target
+- `make lock` builds a hash-pinned `requirements.lock`, verified for
+  reproducibility and audited with `pip-audit` in CI
+- A `Makefile` covering installation, development, testing, packaging and
+  the common analysis commands
+
+### Fixed
+- **Approval bypass.** Sensitive commands and paths were gated on a boolean
+  that a caller could set directly. The gate now requires a signed token that
+  matches the action and target, so an approval cannot be reused or forged.
+- **Prompt injection through indexed content.** Knowledge-base context was
+  concatenated into the system prompt. It is now fenced, marked untrusted,
+  sent as a user message and stripped of angle brackets.
+- **Model self-approval.** Privileged parameters such as `confirmed` and
+  `force` are removed from every model-issued tool call.
+- **Sensitive file disclosure.** `file_reader` can no longer read credential
+  paths without an approval.
+- **Configuration type confusion.** Configuration values of the wrong type
+  are now rejected and replaced by their defaults instead of propagating a
+  string or `None` into the runtime.
+- **`AEGIS_REPORTS_DIR` was ignored.** Exported reports now honour the
+  configured directory in both the CLI and the dashboard.
+- **Audit trail recorded the confirmation flag as a tool parameter.** The
+  trail now stores the redacted parameters and a dedicated `approved` column.
+- **Report listings were unbounded.** `GET /api/reports` is paginated and
+  omits the report bodies unless they are explicitly requested.
+
+### Changed
+- The source tree moved to `src/aegisstack/`, so the package no longer
+  installs top-level `agent`, `security`, `dev`, `ui` and `web` modules into
+  `site-packages`. `main.py` remains as a compatibility shim.
+- `pyproject.toml` is the single source of dependency truth. The separate
+  `requirements.txt`, `requirements-web.txt` and `requirements-dev.txt` files
+  were removed in favour of extras.
+- The version is single-sourced in `src/aegisstack/__init__.py`.
+- `GET /api/export` became `POST /api/export` with a JSON body, so the export
+  parameters do not land in proxy access logs.
+- The interactive API documentation is disabled and the unauthenticated
+  endpoints no longer disclose the model or the Ollama host.
+- The dashboard refuses to bind to a non-loopback address without a token,
+  and throttles repeated authentication failures.
+- The password prompt reads from the terminal instead of the process
+  arguments, and the screen clear no longer shells out.
+- The data directory is created with mode `0700` and the database and report
+  files with mode `0600`.
+- Linting moved from flake8 to Ruff, and the CI matrix now covers Python
+  3.10 to 3.15.
+
 ---
 
 ## [1.2.0] — 2026-12-01

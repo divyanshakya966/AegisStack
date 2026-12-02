@@ -3,7 +3,8 @@ Tests for dev/code_review.py
 """
 
 import pytest
-from dev.code_review import CodeReviewer, detect_language
+
+from aegisstack.dev.code_review import CodeReviewer, detect_language
 
 
 @pytest.fixture

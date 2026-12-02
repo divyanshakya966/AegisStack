@@ -1,0 +1,10 @@
+aegisstack (1.2.0-1) unstable; urgency=medium
+
+  * Package the tool as a proper Debian archive so that `apt install
+    aegisstack` provides the `aegis` command on Kali Linux and Ubuntu.
+  * Move the Python sources under the `aegisstack` namespace so the package
+    no longer installs generic top-level modules named `agent`, `security`,
+    `dev`, `ui` and `web` into the system interpreter.
+  * Publish the version from a single source in `src/aegisstack/__init__.py`.
+
+ -- AegisStack maintainers <noreply@example.invalid>  Wed, 02 Dec 2026 00:00:00 +0000

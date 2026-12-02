@@ -5,6 +5,7 @@
 - [Supported Installation Methods](#supported-installation-methods)
 - [Requirements](#requirements)
 - [Local Installation](#local-installation)
+- [System Packages](#system-packages)
 - [Container Deployment](#container-deployment)
 - [Reverse Proxy with TLS](#reverse-proxy-with-tls)
 - [Systemd Service](#systemd-service)
@@ -18,13 +19,17 @@
 
 | Method | Best for | Notes |
 |--------|----------|-------|
-| Source checkout with a virtual environment | Workstations, development, air-gapped labs | The reference installation |
+| `pip install aegisstack` | Workstations, air-gapped labs | The reference installation, installs the `aegis` command |
+| Source checkout with a virtual environment | Development, contributing | `pip install -e ".[dev,web]"` |
+| Debian package | Kali Linux, Debian, Ubuntu | `apt install ./aegisstack_*.deb`, installs the `aegis` command |
+| RPM package | Fedora, RHEL, openSUSE | `dnf install ./aegisstack-*.rpm`, installs the `aegis` command |
 | Container image | Servers, CI runners, sidecars | Non-root user, read-only filesystem compatible |
 | Systemd unit | Long-running dashboard on a server | Supervised process with restart policy |
 | Reverse proxy in front of the dashboard | Shared or remote access | TLS termination, authentication, audit logging |
 
-The project is not published to PyPI. Install from a checkout or build the
-container image.
+Every method installs the same entry point, `aegis`. The legacy
+`python main.py` invocation still works from a checkout, because `main.py` is
+a thin shim that calls `aegisstack.cli:main`.
 
 ## Requirements
 
@@ -47,23 +52,110 @@ cd AegisStack
 python3 -m venv venv
 source venv/bin/activate
 pip install --upgrade pip
-pip install -r requirements.txt
+pip install -e ".[web]"
 
 # Optional extras
-pip install fastapi uvicorn python-multipart   # dashboard
-pip install bandit semgrep pip-audit            # SAST and dependency auditing
-pip install faiss-cpu chromadb                  # vector memory backends
+pip install -e ".[sast]"        # Bandit and Semgrep
+pip install -e ".[audit]"       # pip-audit
+pip install -e ".[vector]"      # faiss-cpu and chromadb
+pip install -e ".[all]"         # everything except the development tooling
 
 ollama pull llama3
-python main.py
+aegis
 ```
+
+`pyproject.toml` is the single source of dependency truth. The old
+`requirements.txt`, `requirements-web.txt` and `requirements-dev.txt` files
+have been removed; use `pip install -e ".[dev,web]"` for the development
+environment.
+
+## System Packages
+
+AegisStack ships native packages for the two major Linux package formats.
+Both install the same `aegis` command, the bash and zsh completion scripts, a
+hardened systemd unit and an environment file, so the tool behaves like the
+other security tools that come with the distribution.
+
+| Distribution | Format | Command | Packages |
+|-------------|--------|---------|----------|
+| Kali Linux, Debian, Ubuntu | `.deb` | `sudo apt install ./aegisstack_*.deb` | `aegisstack`, `aegisstack-web`, `python3-aegisstack` |
+| Fedora, RHEL, openSUSE | `.rpm` | `sudo dnf install ./aegisstack-*.rpm` | `aegisstack`, `aegisstack-web`, `python3-aegisstack` |
+
+### Building the packages
+
+```bash
+make deb       # dist/aegisstack_<version>_all.deb
+make rpm       # dist/aegisstack-<version>-1.noarch.rpm
+make packages  # both
+```
+
+The build scripts can also be called directly:
+
+```bash
+./packaging/debian/build.sh
+./packaging/rpm/build.sh
+```
+
+Building the Debian package needs `debhelper`, `dh-python` and
+`pybuild-plugin-pyproject`:
+
+```bash
+sudo apt install build-essential debhelper dh-python pybuild-plugin-pyproject \
+  python3-all python3-setuptools python3-pytest python3-pip fakeroot
+```
+
+Building the RPM needs `rpm-build` and a Python 3.10 or newer interpreter:
+
+```bash
+sudo dnf install rpm-build python3-pip python3-setuptools python3-wheel
+```
+
+Both builds run the test suite before they assemble the archive, so a
+packaging regression fails the build rather than the install.
+
+### Installing on Kali Linux, Debian and Ubuntu
+
+```bash
+sudo apt install ./dist/aegisstack_*.deb
+sudo apt install ./dist/aegisstack-web_*.deb   # optional, the dashboard
+aegis --help
+```
+
+The `aegisstack` package depends on `python3-aegisstack`, which holds the
+Python modules, and provides the `aegis` command itself.
+
+### Installing on Fedora, RHEL and openSUSE
+
+```bash
+sudo dnf install ./dist/aegisstack-*.noarch.rpm
+sudo dnf install ./dist/aegisstack-web-*.noarch.rpm   # optional, the dashboard
+aegis --help
+```
+
+The `aegisstack` package depends on `python3-aegisstack`, which holds the
+Python modules, and provides the `aegis` command itself.
+
+### Running the dashboard as a service
+
+Both packages install the `aegisstack` systemd unit and an environment file.
+Debian reads the environment from `/etc/default/aegisstack`, Fedora and RHEL
+from `/etc/sysconfig/aegisstack`.
+
+```bash
+sudo systemctl daemon-reload
+sudo systemctl enable --now aegisstack
+sudo journalctl -u aegisstack -f
+```
+
+The unit creates the `aegis` service account, keeps the state in
+`/var/lib/aegis`, writes the log to `/var/log/aegis/aegis.log` and refuses to
+start the dashboard on a non-loopback address without a token.
 
 Verify the installation:
 
 ```bash
-python main.py --version
-python main.py --analyze-log /var/log/auth.log
-python -m pytest tests/ -q
+aegis --version
+aegis --analyze-log /var/log/auth.log
 ```
 
 ## Container Deployment
@@ -257,7 +349,7 @@ Before exposing the dashboard beyond localhost:
 ```bash
 git pull --ff-only
 source venv/bin/activate
-pip install --upgrade -r requirements.txt
+pip install --upgrade aegisstack
 python -m pytest tests/ -q
 sudo systemctl restart aegis
 ```

@@ -1,0 +1,35 @@
+#compdef aegis
+# zsh completion for the aegis command
+
+_aegis() {
+    _arguments -s \
+        '--model[Ollama model to use]:model:(llama3 codellama qwen2.5-coder qwen3 llava)' \
+        '--analyze-log[Analyze a log file directly]:file:_files' \
+        '--review-code[Review a code file directly]:file:_files' \
+        '--refactor[Suggest refactoring steps for a file]:file:_files' \
+        '--pcap[Analyze a tshark/Wireshark text export]:file:_files' \
+        '--export[Export a report]:file:_files' \
+        '--monitor[Watch a log file for new threats]:file:_files' \
+        '--deps[Audit dependencies in a project directory]:directory:_directories' \
+        '--sast[Run static analysis on a path]:directory:_directories' \
+        '--index[Index a project into the knowledge base]:directory:_directories' \
+        '--cve[Explain a CVE or vulnerability]:cve:' \
+        '--live[Use the live CVE API]' \
+        '--formats[Export formats]:formats:(md html pdf)' \
+        '--interval[Monitor poll interval in seconds]:seconds:' \
+        '--serve[Start the local web dashboard]' \
+        '--host[Dashboard host]:host:(127.0.0.1 0.0.0.0 localhost)' \
+        '--port[Dashboard port]:port:' \
+        '--no-memory[Disable persistent memory]' \
+        '--verbose[Enable verbose output]' \
+        '--version[Show the version and exit]' \
+        '--json[Emit the findings as JSON]' \
+        '--sarif[Emit the findings as SARIF 2.1.0]' \
+        '--output[Write the machine-readable output to a file]:file:_files' \
+        '--fail-on[Exit with code 2 when a finding reaches this severity]:severity:(critical high medium low info)' \
+        '--list-models[List the installed Ollama models]' \
+        '--show-config[Print the resolved configuration]' \
+        '(-h --help)'{-h,--help}'[Show the help and exit]'
+}
+
+_aegis "$@"

@@ -1,0 +1,3 @@
+d /var/lib/aegis 0750 aegis aegis -
+d /var/lib/aegis/reports 0750 aegis aegis -
+d /var/log/aegis 0750 aegis aegis -

@@ -23,21 +23,26 @@ The dashboard exposes a small JSON API alongside a single HTML page.
 | Base URL | `http://127.0.0.1:8000` (default bind address) |
 | Default port | `8000`, override with `--port` or `AEGIS_PORT` |
 | Content type | `application/json` for the API, `multipart/form-data` for uploads |
-| OpenAPI schema | `GET /api/docs` (Swagger UI), schema at `GET /openapi.json` |
+| OpenAPI schema | Disabled. The routes are not exposed as a browsable schema. |
 | Static assets | `GET /static/app.css`, `GET /static/app.js` |
 | API versioning | Paths are unversioned today. `GET /api/version` returns the build version so clients can detect changes. |
 
 Start the server with:
 
 ```bash
-python main.py --serve
+aegis --serve
 ```
 
 Bind it to a specific interface only when you understand the exposure:
 
 ```bash
-python main.py --serve --host 0.0.0.0 --port 8000
+aegis --serve --host 0.0.0.0 --port 8000
 ```
+
+The server refuses to start on a non-loopback address unless
+`AEGIS_API_TOKEN` is set, because an unauthenticated dashboard reachable
+from the network would expose the command execution surface to anyone who
+can reach the port.
 
 The server has no transport security of its own. Put it behind a TLS
 terminating reverse proxy before exposing it beyond localhost. See
@@ -52,7 +57,7 @@ Set `AEGIS_API_TOKEN` to require a bearer token on every `/api/*` route:
 
 ```bash
 export AEGIS_API_TOKEN="$(openssl rand -hex 32)"
-python main.py --serve
+aegis --serve
 ```
 
 Clients then send:
@@ -68,6 +73,11 @@ Authorization: Bearer <token>
 | Token matches | `200` | normal response |
 
 The `401` response includes a `WWW-Authenticate: Bearer` header.
+
+Repeated failures are throttled independently of the general rate limit:
+after 5 failed attempts from the same client the address is blocked for 5
+minutes and further attempts return `403`. A successful authentication
+clears the counter.
 
 The dashboard page itself is always served without authentication so the
 browser can load it; the token is entered in the UI and stored in
@@ -148,10 +158,10 @@ operator correlate a client error with a log entry.
 | `POST` | `/api/analyze-log` | yes | Analyse an uploaded log file |
 | `POST` | `/api/review-code` | yes | Review an uploaded source file |
 | `POST` | `/api/cve` | yes | Explain a CVE or vulnerability |
-| `GET` | `/api/reports` | yes | List stored reports |
+| `GET` | `/api/reports` | yes | List stored reports (paginated) |
+| `GET` | `/api/reports/{id}` | yes | Fetch one stored report with its content |
 | `GET` | `/api/stats` | yes | Agent and memory statistics |
-| `GET` | `/api/export` | yes | Export the most recent report |
-| `GET` | `/api/docs` | no | Interactive OpenAPI documentation |
+| `POST` | `/api/export` | yes | Export the most recent report |
 
 ## Endpoints
 
@@ -197,11 +207,12 @@ and `503` otherwise.
 {
   "name": "aegisstack",
   "version": "1.2.0",
-  "model": "llama3",
-  "auth_required": false,
-  "ollama_host": "http://localhost:11434"
+  "auth_required": false
 }
 ```
+
+The endpoint deliberately does not disclose the configured model or the Ollama
+host, because it is reachable without authentication.
 
 ### `GET /api/tools`
 
@@ -309,6 +320,12 @@ curl -s -X POST http://127.0.0.1:8000/api/cve \
 
 ### `GET /api/reports`
 
+| Query parameter | Default | Values |
+|-----------------|---------|--------|
+| `limit` | `20` | `1` to `100` |
+| `offset` | `0` | any non-negative integer |
+| `include_content` | `false` | `true` to include the report bodies |
+
 ```json
 {
   "reports": [
@@ -318,11 +335,23 @@ curl -s -X POST http://127.0.0.1:8000/api/cve \
       "title": "Security Log Analysis Report",
       "created_at": "2026-11-30T10:15:00"
     }
-  ]
+  ],
+  "total": 3,
+  "limit": 20,
+  "offset": 0
 }
 ```
 
+The report bodies are omitted by default so a single request cannot return the
+entire history. Use `include_content=true`, or fetch one report with
+`GET /api/reports/{id}`, to read the content of a specific report.
+
 Returns an empty list when memory is disabled.
+
+### `GET /api/reports/{id}`
+
+Returns one stored report including its `content`. Responds with `404` when
+memory is disabled or the report does not exist.
 
 ### `GET /api/stats`
 
@@ -342,23 +371,28 @@ Returns an empty list when memory is disabled.
 }
 ```
 
-### `GET /api/export`
+### `POST /api/export`
 
 Exports the most recent stored report.
 
-| Query parameter | Default | Values |
-|-----------------|---------|--------|
+| Body field | Default | Values |
+|------------|---------|--------|
 | `format` | `md` | `md`, `html`, `pdf` |
 | `title` | `Security Report` | any string |
 
 ```bash
-curl -s "http://127.0.0.1:8000/api/export?format=pdf&title=Weekly%20Report" \
-  -H "Authorization: Bearer $AEGIS_API_TOKEN"
+curl -s -X POST "http://127.0.0.1:8000/api/export" \
+  -H "Authorization: Bearer $AEGIS_API_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{"format": "pdf", "title": "Weekly Report"}'
 ```
 
 ```json
 {"path": "/app/reports/report_20261130_101500.pdf", "format": "pdf"}
 ```
+
+The export parameters are supplied in a JSON body rather than the query
+string, so they do not end up in proxy access logs.
 
 Returns `400` when memory is disabled and `404` when no report has been
 stored yet.
@@ -368,7 +402,7 @@ stored yet.
 ```bash
 export BASE=http://127.0.0.1:8000
 export TOKEN="$(openssl rand -hex 32)"
-AEGIS_API_TOKEN="$TOKEN" python main.py --serve &
+AEGIS_API_TOKEN="$TOKEN" aegis --serve &
 
 # Wait for the service
 until curl -fsS "$BASE/health" > /dev/null; do sleep 1; done
@@ -391,6 +425,8 @@ curl -s -X POST "$BASE/api/analyze-log" \
   -F "file=@/var/log/auth.log"; echo
 
 # 5. Export the newest report
-curl -s "$BASE/api/export?format=html" \
-  -H "Authorization: Bearer $TOKEN"; echo
+curl -s -X POST "$BASE/api/export" \
+  -H "Authorization: Bearer $TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{"format": "html"}'; echo
 ```

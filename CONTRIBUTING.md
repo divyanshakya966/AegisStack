@@ -37,26 +37,27 @@ git checkout -b feature/your-feature-name
 python3 -m venv venv
 source venv/bin/activate            # Windows: venv\Scripts\activate
 pip install --upgrade pip
-pip install -r requirements.txt -r requirements-dev.txt
-
-# Optional extras, needed to exercise the corresponding features in tests
-pip install fastapi uvicorn python-multipart httpx
-pip install bandit semgrep pip-audit
+pip install -e ".[dev,web]"
 
 pre-commit install
 ```
 
-Python 3.10 or newer is required. The CI matrix covers 3.10 to 3.13 on Linux,
+`pyproject.toml` is the single source of dependency truth. The extras are
+`web` (dashboard), `sast` (Bandit and Semgrep), `audit` (pip-audit),
+`vector` (faiss-cpu and chromadb) and `all`.
+
+Python 3.10 or newer is required. The CI matrix covers 3.10 to 3.15 on Linux,
 macOS and Windows.
 
 ## Running the Checks
 
 ```bash
 pytest tests/ -v                                        # tests
-pytest tests/ --cov=. --cov-report=term-missing         # tests with coverage
-pytest tests/ --cov=. --cov-fail-under=70                # the CI gate
-flake8 . --max-line-length=120 --extend-ignore=E203,W503
-black . --line-length=120 --check
+pytest tests/ --cov=src/aegisstack --cov-report=term-missing
+pytest tests/ --cov=src/aegisstack --cov-fail-under=70   # the CI gate
+ruff check .                                            # lint
+black --check --line-length 120 src tests main.py        # format
+mypy                                                   # type check
 pre-commit run --all-files
 ```
 
@@ -89,7 +90,7 @@ merged.
   untrusted input.
 - **Never** execute, import or compile content produced by the model.
 - Every new capability goes through the tool dispatch table in
-  `agent/tools.py`. A tool that is not in `_dispatch` cannot be selected.
+  `src/aegisstack/agent/tools.py`. A tool that is not in `_dispatch` cannot be selected.
 - Validate and size-limit every input that crosses a trust boundary: HTTP
   uploads, file paths, pasted output and model arguments.
 - Add unit tests for security-sensitive code, including the rejection paths.
@@ -101,12 +102,12 @@ merged.
 
 ## Adding a Tool
 
-1. Implement the analysis logic in `security/` or `dev/`.
+1. Implement the analysis logic in `src/aegisstack/security/` or `src/aegisstack/dev/`.
 2. Write a class with a clear public method.
-3. Register the instance in `ToolController.__init__` in `agent/tools.py`.
+3. Register the instance in `ToolController.__init__` in `src/aegisstack/agent/tools.py`.
 4. Add the dispatch entry in `ToolController._dispatch`.
-5. Add the tool to `REPORT_TOOLS` in `agent/brain.py` if it returns a report.
-6. Add a CLI shortcut in `ui/cli.py`.
+5. Add the tool to `REPORT_TOOLS` in `src/aegisstack/agent/brain.py` if it returns a report.
+6. Add a CLI shortcut in `src/aegisstack/ui/cli.py`.
 7. Add tests in `tests/`.
 8. Update the command table in `README.md` and the relevant document in
    `docs/`.
@@ -116,7 +117,7 @@ system prompt change is needed.
 
 ## Adding an HTTP Route
 
-1. Add the handler in `create_app()` in `web/app.py`.
+1. Add the handler in `create_app()` in `src/aegisstack/web/app.py`.
 2. Attach `Depends(require_auth)` and `Depends(enforce_rate_limit)` to every
    route that touches agent state or accepts input.
 3. Return JSON for API routes. Only the dashboard page returns HTML.
@@ -148,7 +149,7 @@ the motivation in the body when the reason is not obvious from the diff.
 
 - [ ] The change is described in the pull request, with the reason, not only the implementation.
 - [ ] Tests cover the new behaviour and the failure paths.
-- [ ] `pytest`, `flake8`, `black --check` and `pre-commit run --all-files` pass.
+- [ ] `pytest`, `ruff check .`, `black --check`, `mypy` and `pre-commit run --all-files` pass.
 - [ ] Coverage does not fall below 70 percent.
 - [ ] Documentation in `README.md` and `docs/` is updated.
 - [ ] `CHANGELOG.md` has an entry under the unreleased section.
@@ -157,7 +158,7 @@ the motivation in the body when the reason is not obvious from the diff.
 ## Review Process
 
 - Every pull request requires at least one approving review.
-- Changes to `agent/system_tools.py`, `security/`, the workflows or the
+- Changes to `src/aegisstack/agent/system_tools.py`, `src/aegisstack/security/`, the workflows or the
   `Dockerfile` require review from a code owner, as configured in
   `.github/CODEOWNERS`.
 - Branch protection should require the `CI`, `Security` and `CodeQL` checks to
@@ -172,7 +173,7 @@ Open an issue with:
 - A clear description of the problem and its impact
 - Steps to reproduce
 - Expected versus actual behaviour
-- The output of `python main.py --version`
+- The output of `aegis --version`
 - Your operating system, Python version and Ollama model
 - Relevant log output, with sensitive values removed
 

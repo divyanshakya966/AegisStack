@@ -1,0 +1,30 @@
+# AegisStack environment file.
+#
+# Debian reads this file from /etc/default/aegisstack, Fedora and RHEL read
+# it from /etc/sysconfig/aegisstack. Both locations are installed by the
+# packages, and the systemd unit loads whichever one exists.
+#
+# Uncomment and edit the values before starting the service. Every setting is
+# documented in docs/CONFIGURATION.md.
+
+# Bind address and port of the dashboard. Keep it on the loopback interface
+# unless a TLS-terminating reverse proxy sits in front of it.
+AEGIS_HOST=127.0.0.1
+AEGIS_PORT=8000
+
+# Bearer token required by every /api/* route. Generate one with:
+#   openssl rand -hex 32
+# AEGIS_API_TOKEN=
+
+# Persistent state and exported reports.
+AEGIS_DATA_DIR=/var/lib/aegis
+AEGIS_REPORTS_DIR=/var/lib/aegis/reports
+
+# Logging.
+AEGIS_LOG_FORMAT=json
+AEGIS_LOG_FILE=/var/log/aegis/aegis.log
+LOG_LEVEL=INFO
+
+# Model and inference.
+AEGIS_MODEL=llama3
+# OLLAMA_HOST=http://localhost:11434

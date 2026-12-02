@@ -3,8 +3,9 @@ Tests for agent/system_tools.py and security/nmap_parser.py
 """
 
 import pytest
-from agent.system_tools import SystemTools
-from security.nmap_parser import NmapParser
+
+from aegisstack.agent.system_tools import SystemTools
+from aegisstack.security.nmap_parser import NmapParser
 
 
 @pytest.fixture

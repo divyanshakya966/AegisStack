@@ -3,8 +3,9 @@ Tests for security modules: password_checker.py and vulnerability.py
 """
 
 import pytest
-from security.password_checker import PasswordChecker
-from security.vulnerability import VulnerabilityExplainer
+
+from aegisstack.security.password_checker import PasswordChecker
+from aegisstack.security.vulnerability import VulnerabilityExplainer
 
 
 @pytest.fixture

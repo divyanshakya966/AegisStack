@@ -7,7 +7,7 @@ personal `config.local.json` can never influence the result.
 
 import pytest
 
-import agent.config as config_module
+import aegisstack.agent.config as config_module
 
 
 @pytest.fixture(autouse=True)

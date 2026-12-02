@@ -1,0 +1,154 @@
+name: "AegisStack security scan"
+description: "Run AegisStack static analysis, dependency audit and code review, and upload the results to code scanning"
+author: "AegisStack maintainers"
+
+branding:
+  icon: "shield"
+  color: "blue"
+
+inputs:
+  scan:
+    description: "The scan to run: sast, deps, review or all"
+    required: false
+    default: "sast"
+  path:
+    description: "The path to scan"
+    required: false
+    default: "."
+  fail-on:
+    description: "Fail the job when a finding reaches this severity (critical, high, medium, low, info). Empty disables the gate."
+    required: false
+    default: ""
+  sarif:
+    description: "Upload the results to GitHub code scanning"
+    required: false
+    default: "true"
+  version:
+    description: "The AegisStack version to install"
+    required: false
+    default: "latest"
+  python-version:
+    description: "The Python version to use"
+    required: false
+    default: "3.12"
+
+outputs:
+  sarif:
+    description: "The path of the generated SARIF file"
+    value: ${{ steps.scan.outputs.sarif }}
+  findings:
+    description: "The path of the generated JSON findings file"
+    value: ${{ steps.scan.outputs.findings }}
+
+runs:
+  using: "composite"
+  steps:
+    - name: Set up Python
+      uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
+      with:
+        python-version: ${{ inputs.python-version }}
+
+    - name: Install AegisStack
+      shell: bash
+      run: |
+        set -euo pipefail
+        if [ "${{ inputs.version }}" = "latest" ]; then
+          pip install --upgrade "aegisstack[web,sast]"
+        else
+          pip install --upgrade "aegisstack[web,sast]==${{ inputs.version }}"
+        fi
+        aegis --version
+
+    - name: Run the scan
+      id: scan
+      shell: bash
+      env:
+        SCAN: ${{ inputs.scan }}
+        TARGET: ${{ inputs.path }}
+        FAIL_ON: ${{ inputs.fail-on }}
+      run: |
+        set -euo pipefail
+        mkdir -p aegis-results
+        sarif_path="aegis-results/aegis.sarif"
+        findings_path="aegis-results/aegis.json"
+        rm -f "${sarif_path}" "${findings_path}"
+
+        run_scan() {
+          local name="$1"
+          shift
+          local scan_status=0
+          local sarif_file="aegis-results/${name}.sarif"
+          local json_file="aegis-results/${name}.json"
+
+          aegis "$@" --sarif --output "${sarif_file}" || scan_status=$?
+          aegis "$@" --json --output "${json_file}" || scan_status=$?
+
+          # The first scan owns the canonical output paths, so the action
+          # always reports one SARIF document and one findings document.
+          if [ ! -e "${sarif_path}" ]; then
+            cp "${sarif_file}" "${sarif_path}"
+          fi
+          if [ ! -e "${findings_path}" ]; then
+            cp "${json_file}" "${findings_path}"
+          fi
+
+          return "${scan_status}"
+        }
+
+        status=0
+        case "${SCAN}" in
+          sast)
+            run_scan sast --sast "${TARGET}" || status=$?
+            ;;
+          deps)
+            run_scan deps --deps "${TARGET}" || status=$?
+            ;;
+          review)
+            run_scan review --review-code "${TARGET}" || status=$?
+            ;;
+          all)
+            run_scan sast --sast "${TARGET}" || status=$?
+            run_scan deps --deps "${TARGET}" || status=$?
+            ;;
+          *)
+            echo "unknown scan '${SCAN}', expected one of: sast, deps, review, all" >&2
+            exit 1
+            ;;
+        esac
+
+        echo "sarif=${sarif_path}" >> "$GITHUB_OUTPUT"
+        echo "findings=${findings_path}" >> "$GITHUB_OUTPUT"
+
+        # The gate is applied on the findings document so that the severity
+        # threshold is honoured independently of the SARIF exit code.
+        if [ -n "${FAIL_ON}" ] && [ -f "${findings_path}" ]; then
+          python - "${findings_path}" "${FAIL_ON}" <<'PY'
+        import json
+        import sys
+
+        order = ["CRITICAL", "HIGH", "MEDIUM", "LOW", "INFO", "UNKNOWN"]
+        document = json.load(open(sys.argv[1]))
+        threshold = order.index(sys.argv[2].upper())
+        worst = document.get("summary", {}).get("max_severity", "UNKNOWN")
+        if order.index(worst) <= threshold:
+            print(f"aegisstack: findings at or above {sys.argv[2].upper()} were reported ({worst})")
+            sys.exit(2)
+        PY
+        fi
+
+        exit "${status}"
+
+    - name: Upload the SARIF results
+      if: ${{ inputs.sarif == 'true' }}
+      uses: github/codeql-action/upload-sarif@915412ff23e8b7659517e607487dbeae018f2934 # v4
+      with:
+        sarif_file: aegis-results/aegis.sarif
+        category: aegisstack
+
+    - name: Upload the JSON findings
+      if: always()
+      uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+      with:
+        name: aegisstack-findings
+        path: aegis-results
+        retention-days: 14

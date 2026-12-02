@@ -74,7 +74,7 @@ jobs:
           docker run --rm -v "$PWD:/src" -w /src debian:bookworm bash -c '
             apt-get update &&
             apt-get install -y --no-install-recommends \
-              build-essential debhelper dh-python pybuild \
+              build-essential debhelper dh-python pybuild-plugin-pyproject \
               python3-all python3-setuptools python3-pytest python3-pip &&
             ./packaging/debian/build.sh
           '

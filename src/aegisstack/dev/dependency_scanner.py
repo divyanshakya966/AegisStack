@@ -268,9 +268,7 @@ class DependencyScanner:
         except Exception:
             return packages
 
-        _REQ_PATTERN = re.compile(
-            r"^([A-Za-z0-9_.\-\[\]]+?)\s*(?:==|>=|~=|===|!=|<=|<|>|~=?)\s*([0-9][A-Za-z0-9.\-]*)"
-        )
+        _REQ_PATTERN = re.compile(r"^([A-Za-z0-9_.\-\[\]]+?)\s*(?:==|>=|~=|===|!=|<=|<|>|~=?)\s*([0-9][A-Za-z0-9.\-]*)")
         _BARE_NAME_PATTERN = re.compile(r"^[A-Za-z0-9_.\-]+$")
 
         for raw in raw_lines:

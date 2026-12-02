@@ -99,8 +99,7 @@ class LogAnalyzer:
         """Extract and count IP addresses from log lines."""
         # Valid IPv4: each octet 0-255
         ip_pattern = re.compile(
-            r"\b(?:25[0-5]|2[0-4]\d|1\d{2}|[1-9]?\d)"
-            r"(?:\.(?:25[0-5]|2[0-4]\d|1\d{2}|[1-9]?\d)){3}\b"
+            r"\b(?:25[0-5]|2[0-4]\d|1\d{2}|[1-9]?\d)" r"(?:\.(?:25[0-5]|2[0-4]\d|1\d{2}|[1-9]?\d)){3}\b"
         )
         ips = []
         for line in lines:

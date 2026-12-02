@@ -232,9 +232,9 @@ class CLI:
         """
         if argument:
             import warnings
+
             warnings.warn(
-                "Passing password as argument is deprecated and insecure. "
-                "Use interactive input instead.",
+                "Passing password as argument is deprecated and insecure. " "Use interactive input instead.",
                 DeprecationWarning,
                 stacklevel=2,
             )

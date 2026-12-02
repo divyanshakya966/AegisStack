@@ -57,10 +57,7 @@ class ApprovalAuthority:
         target_bytes = target.encode("utf-8")
         # Length-prefixed: 4 bytes action length + action + 4 bytes target length + target
         payload = (
-            len(action_bytes).to_bytes(4, "big")
-            + action_bytes
-            + len(target_bytes).to_bytes(4, "big")
-            + target_bytes
+            len(action_bytes).to_bytes(4, "big") + action_bytes + len(target_bytes).to_bytes(4, "big") + target_bytes
         )
         return hmac.new(self._secret, payload, hashlib.sha256).hexdigest()
 

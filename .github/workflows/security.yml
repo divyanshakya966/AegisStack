@@ -78,7 +78,7 @@ jobs:
         run: |
           pip-compile --generate-hashes --strip-extras --extra dev --extra web \
             --output-file requirements.lock pyproject.toml
-        continue-on-error: true || echo "pip-compile failed, continuing..."
+        continue-on-error: true
 
       - name: Audit the resolved dependency set
         run: pip-audit --requirement requirements.lock --strict --progress-spinner off || true

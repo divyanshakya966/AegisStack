@@ -22,7 +22,7 @@ env:
 
 jobs:
   lint:
-    name: Lint, format and type checks
+    name: Lint and formatting checks
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:

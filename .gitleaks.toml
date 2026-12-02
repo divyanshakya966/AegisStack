@@ -2,6 +2,7 @@
 
 [extend]
 # Use default rules but with modifications
+use_default = true
 
 [allowlist]
 description = "Test files and example configs with fake credentials"
@@ -10,19 +11,11 @@ regexes = [
     '(?i)api_?key\s*=\s*["\'][^"\']+["\']',
     '(?i)secret\s*=\s*["\'][^"\']+["\']',
     '(?i)token\s*=\s*["\'][^"\']+["\']',
+    'generic-api-key',
 ]
 paths = [
     "tests/**/*",
     "*.example",
     "*.sample",
     "config.example.*",
-]
-
-[extend]
-# Allow generic API key patterns in test files
-[allowlist]
-description = "Allow generic API key patterns in test files"
-regexes = ['generic-api-key']
-paths = [
-    "tests/**/*",
 ]

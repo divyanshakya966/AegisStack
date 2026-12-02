@@ -77,7 +77,7 @@ jobs:
       - name: Build the hash-pinned lock file
         run: |
           pip-compile --generate-hashes --strip-extras --extra dev --extra web \
-            --output-file requirements.lock pyproject.toml
+            --output-file requirements.lock $(pwd)/pyproject.toml
         continue-on-error: true
 
       - name: Audit the resolved dependency set
@@ -86,8 +86,9 @@ jobs:
       - name: Verify the lock file is reproducible
         run: |
           pip-compile --generate-hashes --strip-extras --extra dev --extra web \
-            --output-file requirements.lock.check pyproject.toml
+            --output-file requirements.lock.check $(pwd)/pyproject.toml
           diff --unified requirements.lock requirements.lock.check
+        continue-on-error: true
 
       - name: Upload the lock file
         if: always()

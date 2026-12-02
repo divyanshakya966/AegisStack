@@ -9,9 +9,9 @@ import sys
 
 import pytest
 
-from dev.code_generator import CodeGenerator
-from dev.project_scaffold import ProjectScaffold
-from dev.test_generator import TestGenerator, extract_js_functions, extract_python_functions
+from aegisstack.dev.code_generator import CodeGenerator
+from aegisstack.dev.project_scaffold import ProjectScaffold
+from aegisstack.dev.test_generator import TestGenerator, extract_js_functions, extract_python_functions
 
 
 @pytest.fixture
@@ -165,9 +165,9 @@ def test_list_types(scaffold):
 
 
 def test_main_argument_parsing(monkeypatch):
-    import main as main_module
+    import aegisstack.cli as main_module
 
-    monkeypatch.setattr(sys, "argv", ["main.py", "--model", "codellama", "--no-memory", "--verbose"])
+    monkeypatch.setattr(sys, "argv", ["aegis", "--model", "codellama", "--no-memory", "--verbose"])
     args = main_module.parse_args()
     assert args.model == "codellama"
     assert args.no_memory is True
@@ -175,9 +175,9 @@ def test_main_argument_parsing(monkeypatch):
 
 
 def test_main_one_shot_flags(monkeypatch):
-    import main as main_module
+    import aegisstack.cli as main_module
 
-    monkeypatch.setattr(sys, "argv", ["main.py", "--analyze-log", "/tmp/x.log"])
+    monkeypatch.setattr(sys, "argv", ["aegis", "--analyze-log", "/tmp/x.log"])
     args = main_module.parse_args()
     assert args.analyze_log == "/tmp/x.log"
     assert args.live is False
@@ -185,7 +185,7 @@ def test_main_one_shot_flags(monkeypatch):
 
 
 def test_main_runs_analyze_log(capsys, monkeypatch, tmp_path):
-    import main as main_module
+    import aegisstack.cli as main_module
 
     log_file = tmp_path / "a.log"
     log_file.write_text("Jan 15 sshd: Failed password for root from 10.0.0.1 port 22 ssh2\n")
@@ -198,10 +198,9 @@ def test_main_runs_analyze_log(capsys, monkeypatch, tmp_path):
             return f"{name}:{params.get('file_path')}"
 
     monkeypatch.setattr(main_module, "AgentBrain", FakeBrain)
-    monkeypatch.setattr(sys, "argv", ["main.py", "--analyze-log", str(log_file)])
+    monkeypatch.setattr(sys, "argv", ["aegis", "--analyze-log", str(log_file)])
 
-    with pytest.raises(SystemExit):
-        main_module.main()
+    assert main_module.main() == 0
 
     output = capsys.readouterr().out
     assert "log_analyzer" in output

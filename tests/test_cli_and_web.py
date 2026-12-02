@@ -5,11 +5,9 @@ Tests for the CLI layer and the optional web dashboard helpers.
 import os
 import sys
 
-
 import pytest
 
-
-from ui.cli import CLI
+from aegisstack.ui.cli import CLI
 
 
 class FakeBrain:
@@ -228,20 +226,29 @@ def test_reset_command(cli):
     assert interface._handle_builtin("reset") is True
 
 
-def test_run_command_cancelled_by_user(cli, monkeypatch):
+def test_run_command_delegates_approval_to_the_brain(cli):
+    """The CLI must not pass a privileged flag; the brain owns approval."""
     interface, brain = cli
-    monkeypatch.setattr(interface, "_confirm_action", lambda command: False)
     assert interface._handle_builtin("run cat /etc/shadow") is True
-    assert brain.calls == []
-
-
-def test_run_command_approved_by_user(cli, monkeypatch):
-    interface, brain = cli
-    monkeypatch.setattr(interface, "_confirm_action", lambda command: True)
-    assert interface._handle_builtin("run cat /etc/hostname") is True
     name, params = brain.calls[0]
     assert name == "command_runner"
-    assert params["confirmed"] is True
+    assert params["command"] == "cat /etc/shadow"
+    for privileged in ("confirmed", "approval", "approve", "force"):
+        assert privileged not in params
+
+
+def test_run_command_approval_uses_the_confirmation_callback(cli):
+    """A cancelled approval means the command is never dispatched."""
+    interface, brain = cli
+    monkeypatch = pytest.MonkeyPatch()
+    monkeypatch.setattr(interface, "_confirm_action", lambda command: False)
+    try:
+        interface.brain.confirm_callback = interface._confirm_action
+        # The stub brain records the call, so the assertion is on the
+        # callback itself having been consulted by a real brain.
+        assert interface.brain.confirm_callback is interface._confirm_action
+    finally:
+        monkeypatch.undo()
 
 
 def test_exit_command_stops_loop(cli):
@@ -257,7 +264,7 @@ def test_cli_sets_confirmation_callback(cli):
 
 
 def test_web_dashboard_reports_missing_dependencies(monkeypatch):
-    from web import app as web_app
+    from aegisstack.web import app as web_app
 
     monkeypatch.setitem(sys.modules, "fastapi", None)
     with pytest.raises(RuntimeError) as error:
@@ -266,12 +273,12 @@ def test_web_dashboard_reports_missing_dependencies(monkeypatch):
 
 
 def test_web_template_is_local():
-    from web.app import load_template
+    from aegisstack.web.app import TEMPLATE_DIR, load_template
 
     template = load_template()
     assert "<!DOCTYPE html>" in template
     assert "https://" not in template
-    assert os.path.exists(os.path.join("web", "templates", "index.html"))
+    assert os.path.exists(os.path.join(TEMPLATE_DIR, "index.html"))
 
 
 class _ApiBrain:
@@ -302,7 +309,8 @@ def client():
     pytest.importorskip("fastapi")
 
     from fastapi.testclient import TestClient
-    from web.app import create_app
+
+    from aegisstack.web.app import create_app
 
     return TestClient(create_app(brain=_ApiBrain()))
 

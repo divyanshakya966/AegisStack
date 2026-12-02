@@ -1,0 +1,67 @@
+#!/usr/bin/make -f
+#
+# Debian packaging rules for AegisStack.
+#
+# The package is built with the "dh_python3" sequence and the PEP 517
+# pybuild plugin, so that the "aegis" console script lands in /usr/bin,
+# exactly like the other security tools shipped by Kali Linux.
+
+export PYBUILD_NAME=aegisstack
+export PYBUILD_PLUGIN=pyproject
+export PYBUILD_BUILD_OPTIONS=--wheel
+export PYBUILD_INSTALL_OPTIONS=--no-deps
+export DH_VERBOSE=1
+
+%:
+	dh $@ --with python3 --buildsystem=pybuild
+
+override_dh_auto_install:
+	dh_auto_install
+	# Install the shell completion for bash and zsh.
+	install -d debian/aegisstack/usr/share/bash-completion/completions
+	install -m 0644 packaging/completions/aegis.bash \
+		debian/aegisstack/usr/share/bash-completion/completions/aegis
+	install -d debian/aegisstack/usr/share/zsh/site-functions
+	install -m 0644 packaging/completions/_aegis \
+		debian/aegisstack/usr/share/zsh/site-functions/_aegis
+	# Install the systemd unit and the environment file. The same assets
+	# are used by the RPM package.
+	install -d debian/aegisstack/lib/systemd/system
+	install -m 0644 packaging/systemd/aegisstack.service \
+		debian/aegisstack/lib/systemd/system/aegisstack.service
+	install -d debian/aegisstack/etc/default
+	install -m 0644 packaging/systemd/aegisstack.default \
+		debian/aegisstack/etc/default/aegisstack
+	install -d debian/aegisstack/usr/lib/tmpfiles.d
+	install -m 0644 packaging/systemd/aegisstack.tmpfiles \
+		debian/aegisstack/usr/lib/tmpfiles.d/aegisstack.conf
+	# Create the service account.
+	install -d debian/aegisstack/var/lib/aegis
+	install -d debian/aegisstack/var/lib/aegis/reports
+	install -d debian/aegisstack/var/log/aegis
+
+override_dh_install:
+	dh_install
+	# dh_python3 places the modules and the console script in the
+	# python3-aegisstack package. The command belongs to the aegisstack
+	# package and the dashboard modules to the aegisstack-web package.
+	if [ -f debian/python3-aegisstack/usr/bin/aegis ]; then \
+		install -d debian/aegisstack/usr/bin; \
+		mv debian/python3-aegisstack/usr/bin/aegis \
+			debian/aegisstack/usr/bin/aegis; \
+	fi
+	set -e; \
+	for site in debian/python3-aegisstack/usr/lib/python3*/dist-packages; do \
+		if [ -d "$$site/aegisstack/web" ]; then \
+			target="debian/aegisstack-web/usr/lib/python3/dist-packages/aegisstack"; \
+			mkdir -p "$$target"; \
+			mv "$$site/aegisstack/web" "$$target/"; \
+		fi; \
+	done
+
+override_dh_auto_test:
+	# The suite is hermetic: no live Ollama endpoint and no network access.
+	PYTHONPATH=$(CURDIR)/src python3 -m pytest tests/ -q
+
+override_dh_installsystemd:
+	dh_installsystemd -p aegisstack --name=aegisstack --no-start

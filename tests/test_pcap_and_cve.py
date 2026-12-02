@@ -4,8 +4,8 @@ Tests for security/pcap_parser.py and the live CVE lookups.
 
 import pytest
 
-from security.pcap_parser import PcapParser
-from security.vulnerability import VulnerabilityExplainer
+from aegisstack.security.pcap_parser import PcapParser
+from aegisstack.security.vulnerability import VulnerabilityExplainer
 
 TSHARK_FIELDS = """1\t10.0.0.5\t8.8.8.8\t54321\t53\t\tDNS\t\texample.com
 2\t10.0.0.5\t93.184.216.34\t54322\t80\t\tHTTP\t\t\t

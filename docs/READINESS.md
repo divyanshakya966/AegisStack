@@ -25,7 +25,7 @@ requirements.
 | Dimension | Assessment |
 |-----------|------------|
 | Functionality | Complete. Every planned capability is implemented and tested. |
-| Code quality | Good. 72% coverage, clean lint, type-annotated core, no known secrets. |
+| Code quality | Good. 74% coverage across 272 tests, clean lint and type check, no known secrets. |
 | Security engineering | Good for a local tool. Threat model, authentication, rate limiting, hardening headers, secret scanning, SBOM and signing are in place. |
 | Operational readiness | Good for a supervised single-host service. Structured logs, health probes, container packaging, systemd unit and backup guidance exist. |
 | Compliance posture | Not addressed. No certifications, no formal audit evidence package, no vendor support commitment. |
@@ -51,7 +51,8 @@ requirements.
 | Alerting | Ready | Console, file and webhook channels |
 | Vector memory | Ready | FAISS, ChromaDB and a dependency-free fallback |
 | Project knowledge base | Ready | |
-| Web dashboard | Ready with caveats | Single process, no multi-user support, no TLS of its own |
+| Web dashboard | Ready with caveats | Single process, no multi-user support, no TLS of its own; refuses a non-loopback bind without a token |
+| Machine-readable output | Ready | JSON and SARIF 2.1.0 with documented exit codes for every one-shot mode |
 | Natural-language routing | Ready with caveats | Accuracy depends entirely on the local model |
 
 ## Ready for Production Use
@@ -61,7 +62,7 @@ These can be relied on today:
 - **One-shot analysis in CI.** Deterministic, no model involved, machine-readable
   output.
 - **Local triage on an analyst workstation.** The command whitelist, the
-  confirmation gate and the local-only data flow are appropriate for this
+  approval gate and the local-only data flow are appropriate for this
   environment.
 - **Report generation.** Markdown, HTML and PDF export with no external
   dependency.
@@ -111,7 +112,7 @@ The following are explicitly out of scope and should not be relied on:
 |----------|-----|-----------|
 | Developer workstation assistant | Excellent | The intended use case |
 | Pull-request triage helper | Good | One-shot review and dependency audit are deterministic |
-| CI security gate | Good with tuning | Use as a non-blocking advisory check; false positives will block builds if treated as fatal |
+| CI security gate | Good with tuning | `--json`, `--sarif` and `--fail-on` give a deterministic exit code, and the bundled GitHub Action wires it up; false positives will block builds if treated as fatal |
 | SOC tier-1 analyst copilot | Fair | Useful for summarising and explaining findings; it does not add telemetry |
 | Internal tool with a small team | Good | Behind a reverse proxy with a shared token |
 | Internet-facing service | Not recommended | Requires work that is out of scope for this project |

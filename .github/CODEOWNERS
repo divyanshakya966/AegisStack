@@ -4,6 +4,16 @@
 # Security-sensitive paths require an explicit review.
 /.github/workflows/ @divyanshakya966
 /.github/dependabot.yml @divyanshakya966
-/agent/system_tools.py @divyanshakya966
-/security/ @divyanshakya966
+/src/aegisstack/agent/system_tools.py @divyanshakya966
+/src/aegisstack/agent/approval.py @divyanshakya966
+/src/aegisstack/agent/brain.py @divyanshakya966
+/src/aegisstack/agent/tools.py @divyanshakya966
+/src/aegisstack/agent/config.py @divyanshakya966
+/src/aegisstack/agent/memory.py @divyanshakya966
+/src/aegisstack/agent/knowledge_base.py @divyanshakya966
+/src/aegisstack/security/ @divyanshakya966
+/src/aegisstack/web/ @divyanshakya966
+/src/aegisstack/cli.py @divyanshakya966
 /Dockerfile @divyanshakya966
+/pyproject.toml @divyanshakya966
+/packaging/ @divyanshakya966

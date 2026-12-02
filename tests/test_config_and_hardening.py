@@ -11,7 +11,7 @@ import logging
 
 import pytest
 
-from agent.config import (
+from aegisstack.agent.config import (
     JsonFormatter,
     TextFormatter,
     configure_logging,
@@ -169,7 +169,8 @@ class _ApiBrain:
 def _build_client(config_overrides=None):
     pytest.importorskip("fastapi")
     from fastapi.testclient import TestClient
-    from web.app import create_app
+
+    from aegisstack.web.app import create_app
 
     config = load_config(config_overrides or {})
     return TestClient(create_app(brain=_ApiBrain(), config=config))
@@ -269,7 +270,7 @@ def test_rate_limiter_can_be_disabled():
 
 
 def test_rate_limiter_resets():
-    from web.app import RateLimiter
+    from aegisstack.web.app import RateLimiter
 
     limiter = RateLimiter(limit_per_minute=1)
     assert limiter.allow("client") is True
@@ -279,7 +280,7 @@ def test_rate_limiter_resets():
 
 
 def test_rate_limiter_allows_when_limit_is_zero():
-    from web.app import RateLimiter
+    from aegisstack.web.app import RateLimiter
 
     limiter = RateLimiter(limit_per_minute=0)
     assert limiter.allow("client") is True

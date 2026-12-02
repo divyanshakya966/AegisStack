@@ -7,10 +7,10 @@ import json
 
 import pytest
 
-from agent.tools import ToolController
-from dev.dependency_scanner import DependencyScanner
-from dev.refactor import RefactorAdvisor
-from dev.sast_scanner import SastScanner
+from aegisstack.agent.tools import ToolController
+from aegisstack.dev.dependency_scanner import DependencyScanner
+from aegisstack.dev.refactor import RefactorAdvisor
+from aegisstack.dev.sast_scanner import SastScanner
 
 
 @pytest.fixture

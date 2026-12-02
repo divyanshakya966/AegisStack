@@ -54,6 +54,12 @@ reports/
 # CI scratch space
 tmp/
 
+# Packaging build trees and archives
+.debian-build/
+.rpmbuild/
+*.deb
+*.rpm
+
 # Sensitive scan outputs (never commit)
 scans/
 *.nmap

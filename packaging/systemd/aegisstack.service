@@ -1,0 +1,42 @@
+[Unit]
+Description=AegisStack security and engineering dashboard
+Documentation=https://github.com/divyanshakya966/AegisStack
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=aegis
+Group=aegis
+WorkingDirectory=/var/lib/aegis
+EnvironmentFile=-/etc/default/aegisstack
+EnvironmentFile=-/etc/sysconfig/aegisstack
+Environment=AEGIS_HOST=127.0.0.1
+Environment=AEGIS_PORT=8000
+Environment=AEGIS_DATA_DIR=/var/lib/aegis
+Environment=AEGIS_REPORTS_DIR=/var/lib/aegis/reports
+Environment=AEGIS_LOG_FORMAT=json
+Environment=AEGIS_LOG_FILE=/var/log/aegis/aegis.log
+ExecStart=/usr/bin/aegis --serve
+Restart=on-failure
+RestartSec=5
+
+# Hardening. The service only ever writes to the state and log directories
+# that are listed in ReadWritePaths.
+NoNewPrivileges=true
+PrivateTmp=true
+PrivateDevices=true
+ProtectSystem=strict
+ProtectHome=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+RestrictSUIDSGID=true
+RestrictNamespaces=true
+LockPersonality=true
+MemoryDenyWriteExecute=true
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+ReadWritePaths=/var/lib/aegis /var/log/aegis
+
+[Install]
+WantedBy=multi-user.target

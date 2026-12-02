@@ -7,13 +7,13 @@ import os
 
 import pytest
 
-from agent.alerts import CompositeNotifier, FileNotifier, build_notifiers
-from agent.brain import AgentBrain
-from agent.knowledge_base import ProjectKnowledgeBase
-from agent.memory import MemoryManager
-from agent.monitor import LogMonitor
-from agent.reporter import ReportExporter
-from agent.vector_memory import VectorMemory
+from aegisstack.agent.alerts import CompositeNotifier, FileNotifier, build_notifiers
+from aegisstack.agent.brain import AgentBrain
+from aegisstack.agent.knowledge_base import ProjectKnowledgeBase
+from aegisstack.agent.memory import MemoryManager
+from aegisstack.agent.monitor import LogMonitor
+from aegisstack.agent.reporter import ReportExporter
+from aegisstack.agent.vector_memory import VectorMemory
 
 
 @pytest.fixture

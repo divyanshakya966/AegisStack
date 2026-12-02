@@ -11,6 +11,8 @@ __pycache__
 coverage.xml
 htmlcov
 .pytest_cache
+.ruff_cache
+.mypy_cache
 reports
 logs
 data/memory.db
@@ -19,9 +21,11 @@ data/chroma
 docs
 tests
 *.md
+!README.md
 !data/README.md
 .env
 .env.*
 Dockerfile
 .dockerignore
 docker-compose.yml
+packaging

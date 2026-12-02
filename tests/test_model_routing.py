@@ -9,8 +9,8 @@ import json
 
 import pytest
 
-from agent.brain import AgentBrain
-from agent.config import (
+from aegisstack.agent.brain import AgentBrain
+from aegisstack.agent.config import (
     MODEL_ROLES,
     Config,
     discover_models,
@@ -233,7 +233,7 @@ def test_llm_for_returns_a_bound_callable(clean_env):
 
 
 def test_code_tools_use_the_code_model(clean_env):
-    from agent.tools import ToolController
+    from aegisstack.agent.tools import ToolController
 
     config = Config(model="primary", models={"code": "code-model"})
     controller = ToolController(config=config)

@@ -21,7 +21,7 @@
 ### Interactive session
 
 ```bash
-python main.py
+aegis
 ```
 
 Type `help` for the command list. `exit` ends the session.
@@ -32,32 +32,47 @@ One-shot modes do not involve the LLM. They are deterministic, fast and
 suitable for scripting:
 
 ```bash
-python main.py --analyze-log /var/log/auth.log
-python main.py --review-code app.py
-python main.py --refactor app.py
-python main.py --cve CVE-2021-44228
-python main.py --cve CVE-2021-44228 --live
-python main.py --pcap capture.txt
-python main.py --deps .
-python main.py --sast src/
-python main.py --index .
-python main.py --export latest --formats md,html,pdf
+aegis --analyze-log /var/log/auth.log
+aegis --review-code app.py
+aegis --refactor app.py
+aegis --cve CVE-2021-44228
+aegis --cve CVE-2021-44228 --live
+aegis --pcap capture.txt
+aegis --deps .
+aegis --sast src/
+aegis --index .
+aegis --export latest --formats md,html,pdf
 ```
 
 ### Dashboard
 
 ```bash
-python main.py --serve --host 127.0.0.1 --port 8000
+aegis --serve --host 127.0.0.1 --port 8000
 ```
 
 ### Exit behaviour
 
 | Situation | Exit code |
 |-----------|-----------|
-| One-shot action completed | `0` |
+| One-shot action completed, no findings above the threshold | `0` |
 | Interactive session ended normally | `0` |
+| Findings detected at or above `--fail-on` | `2` |
 | Optional dependency missing for `--serve` | `1` |
-| Unhandled error | `1` (standard Python behaviour) |
+| Unhandled error | `1` |
+| The request was not handled by any tool | `-1` |
+| Interrupted with `Ctrl-C` | `130` |
+
+The exit codes are stable, so a pipeline can distinguish a clean scan from a
+failed one:
+
+```bash
+aegis --sast src/ --json --fail-on high
+case $? in
+  0) echo "clean" ;;
+  2) echo "findings above the threshold" ;;
+  *) echo "scan failed" ;;
+esac
+```
 
 ## Observability
 
@@ -71,8 +86,8 @@ without a parser.
 | `event` | Emitted by | Meaning |
 |---------|------------|---------|
 | `startup` | `main.py` | The agent process started |
-| `request` | `web/app.py` | One HTTP request was served |
-| `request_error` | `web/app.py` | An unhandled error occurred while serving a request |
+| `request` | `src/aegisstack/web/app.py` | One HTTP request was served |
+| `request_error` | `src/aegisstack/web/app.py` | An unhandled error occurred while serving a request |
 
 ### Request fields
 
@@ -131,6 +146,9 @@ curl -fsS http://127.0.0.1:8000/ready
 A readiness failure returns `503`. The readiness response includes
 `uptime_seconds`, which is useful for detecting silent restarts.
 
+Neither probe discloses the configured model or the Ollama host, because both
+are reachable without authentication.
+
 ## Backup and Restore
 
 ### What to back up
@@ -164,9 +182,9 @@ same way as the live data.
 
 ## Audit Trail
 
-Every tool invocation is recorded in the `actions` table with its parameters
-and result. This is the record to use when you need to prove what the agent
-did.
+Every tool invocation is recorded in the `actions` table with its redacted
+parameters, its result and whether it was approved. This is the record to use
+when you need to prove what the agent did.
 
 ```sql
 sqlite3 -header -column /var/lib/aegis/memory.db \
@@ -175,13 +193,16 @@ sqlite3 -header -column /var/lib/aegis/memory.db \
 
 ```sql
 sqlite3 -header -column /var/lib/aegis/memory.db \
-  "SELECT tool_name, parameters FROM actions WHERE tool_name = 'command_runner';"
+  "SELECT tool_name, parameters, approved FROM actions WHERE tool_name = 'command_runner';"
 ```
+
+Secret-looking parameters are redacted before they are written, so the trail
+records that a token was supplied without recording the token.
 
 The CLI exposes the same information at a high level:
 
 ```bash
-python main.py --no-memory   # memory statistics are shown by the `memory` command
+aegis --no-memory   # memory statistics are shown by the `memory` command
 ```
 
 In an interactive session, `memory` prints the counts per table and `reports`
@@ -194,7 +215,7 @@ are new since the previous poll, so an operator is not re-reading the same
 findings on every cycle.
 
 ```bash
-python main.py --monitor /var/log/auth.log --interval 10
+aegis --monitor /var/log/auth.log --interval 10
 ```
 
 For a system-wide deployment, run it under systemd with a timer, or as a
@@ -203,7 +224,7 @@ replacement for a SIEM collector.
 
 ## Alerting
 
-`agent/alerts.py` supports console, file and webhook channels. The webhook
+`src/aegisstack/agent/alerts.py` supports console, file and webhook channels. The webhook
 channel posts a JSON payload and is suitable for a chat webhook or an
 automation platform.
 

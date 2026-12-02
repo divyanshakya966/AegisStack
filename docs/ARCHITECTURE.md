@@ -50,31 +50,35 @@ It is not a distributed platform and it does not attempt to be one.
 
 | Path | Responsibility | Public entry points |
 |------|----------------|---------------------|
-| `main.py` | Entry point, argument parsing, one-shot modes, dashboard launcher | `main()`, `parse_args()`, `run_one_shot()` |
-| `agent/config.py` | Configuration from defaults, a local file and the environment, plus structured logging and model discovery | `load_config()`, `get_config()`, `configure_logging()`, `discover_models()` |
-| `agent/brain.py` | LLM orchestration, tool-call parsing, context management, summarisation | `AgentBrain.chat()`, `AgentBrain.run_tool()` |
-| `agent/tools.py` | Tool registry and dispatch table | `ToolController.run()`, `ToolController._dispatch` |
-| `agent/memory.py` | SQLite persistence for messages, reports, notes, actions and summaries | `MemoryManager` |
-| `agent/vector_memory.py` | Semantic memory with FAISS, ChromaDB or a built-in store | `VectorMemory.add()`, `VectorMemory.search()` |
-| `agent/knowledge_base.py` | Project indexing and search over an indexed codebase | `ProjectKnowledgeBase.index_project()`, `.search()` |
-| `agent/system_tools.py` | File reading, whitelisted command execution, confirmation gates | `SystemTools.read_file()`, `.run_command()`, `.requires_confirmation()` |
-| `agent/reporter.py` | Markdown, HTML and dependency-free PDF export | `ReportExporter.export()` |
-| `agent/monitor.py` | Scheduled log watching and delta detection | `LogMonitor.watch()`, `.check_once()` |
-| `agent/alerts.py` | Console, file and webhook notification channels | `AlertManager.notify()` |
-| `security/log_analyzer.py` | Threat detection in auth, syslog and web logs | `LogAnalyzer.analyze()` |
-| `security/nmap_parser.py` | Nmap output parsing and port risk scoring | `NmapParser.parse()` |
-| `security/pcap_parser.py` | tshark/Wireshark text export analysis | `PcapParser.analyze()` |
-| `security/vulnerability.py` | Offline vulnerability knowledge base plus optional NVD/CIRCL lookup | `VulnerabilityExplainer.explain()` |
-| `security/password_checker.py` | Password strength and entropy scoring | `PasswordChecker.check()` |
-| `dev/code_review.py` | Multi-language static security review | `CodeReviewer.review()` |
-| `dev/code_generator.py` | Project and file templates | `CodeGenerator.generate()` |
-| `dev/test_generator.py` | Unit-test scaffolding | `TestGenerator.generate()` |
-| `dev/project_scaffold.py` | Project structure creation | `ProjectScaffold.create()` |
-| `dev/dependency_scanner.py` | `pip-audit`, `npm audit` and a bundled advisory database | `DependencyScanner.scan()` |
-| `dev/sast_scanner.py` | Bandit, Semgrep and a built-in pattern scanner | `SastScanner.scan()` |
-| `dev/refactor.py` | Heuristic refactoring advisor with an optional LLM pass | `RefactorAdvisor.analyze()` |
-| `ui/cli.py` | Interactive terminal interface and command router | `CLI.run()`, `CLI._handle_builtin()` |
-| `web/app.py` | FastAPI dashboard with authentication, rate limiting and hardened responses | `create_app()`, `serve()` |
+| `src/aegisstack/cli.py` | Entry point, argument parsing, one-shot modes, dashboard launcher, JSON and SARIF emission | `main()`, `parse_args()`, `run_one_shot()` |
+| `src/aegisstack/__init__.py` | Version constant and the package, repository and checkout-detection paths | `__version__`, `PACKAGE_ROOT`, `REPO_ROOT`, `IS_SOURCE_CHECKOUT` |
+| `src/aegisstack/agent/approval.py` | Mints and verifies single-purpose, action-bound approval tokens | `ApprovalAuthority.token()`, `.verify()` |
+| `src/aegisstack/agent/findings.py` | Normalises findings into JSON and SARIF 2.1.0 documents | `build_json()`, `build_sarif()` |
+| `src/aegisstack/agent/config.py` | Configuration from defaults, a local file and the environment, plus structured logging and model discovery | `load_config()`, `get_config()`, `configure_logging()`, `discover_models()` |
+| `src/aegisstack/agent/brain.py` | LLM orchestration, tool-call parsing, context management, summarisation | `AgentBrain.chat()`, `AgentBrain.run_tool()` |
+| `src/aegisstack/agent/tools.py` | Tool registry and dispatch table | `ToolController.run()`, `ToolController._dispatch` |
+| `src/aegisstack/agent/memory.py` | SQLite persistence for messages, reports, notes, actions and summaries | `MemoryManager` |
+| `src/aegisstack/agent/vector_memory.py` | Semantic memory with FAISS, ChromaDB or a built-in store | `VectorMemory.add()`, `VectorMemory.search()` |
+| `src/aegisstack/agent/knowledge_base.py` | Project indexing and search over an indexed codebase | `ProjectKnowledgeBase.index_project()`, `.search()` |
+| `src/aegisstack/agent/system_tools.py` | File reading, whitelisted command execution, approval gates | `SystemTools.read_file()`, `.run_command()`, `.requires_confirmation()`, `.is_sensitive_path()` |
+| `src/aegisstack/agent/reporter.py` | Markdown, HTML and dependency-free PDF export | `ReportExporter.export()` |
+| `src/aegisstack/agent/monitor.py` | Scheduled log watching and delta detection | `LogMonitor.watch()`, `.check_once()` |
+| `src/aegisstack/agent/alerts.py` | Console, file and webhook notification channels | `AlertManager.notify()` |
+| `src/aegisstack/security/log_analyzer.py` | Threat detection in auth, syslog and web logs | `LogAnalyzer.analyze()` |
+| `src/aegisstack/security/nmap_parser.py` | Nmap output parsing and port risk scoring | `NmapParser.parse()` |
+| `src/aegisstack/security/pcap_parser.py` | tshark/Wireshark text export analysis | `PcapParser.analyze()` |
+| `src/aegisstack/security/vulnerability.py` | Offline vulnerability knowledge base plus optional NVD/CIRCL lookup | `VulnerabilityExplainer.explain()` |
+| `src/aegisstack/security/password_checker.py` | Password strength and entropy scoring | `PasswordChecker.check()` |
+| `src/aegisstack/dev/code_review.py` | Multi-language static security review | `CodeReviewer.review()` |
+| `src/aegisstack/dev/code_generator.py` | Project and file templates | `CodeGenerator.generate()` |
+| `src/aegisstack/dev/test_generator.py` | Unit-test scaffolding | `TestGenerator.generate()` |
+| `src/aegisstack/dev/project_scaffold.py` | Project structure creation | `ProjectScaffold.create()` |
+| `src/aegisstack/dev/dependency_scanner.py` | `pip-audit`, `npm audit` and a bundled advisory database | `DependencyScanner.scan()` |
+| `src/aegisstack/dev/sast_scanner.py` | Bandit, Semgrep and a built-in pattern scanner | `SastScanner.scan()` |
+| `src/aegisstack/dev/refactor.py` | Heuristic refactoring advisor with an optional LLM pass | `RefactorAdvisor.analyze()` |
+| `src/aegisstack/ui/cli.py` | Interactive terminal interface and command router | `CLI.run()`, `CLI._handle_builtin()` |
+| `src/aegisstack/web/app.py` | FastAPI dashboard with authentication, rate limiting and hardened responses | `create_app()`, `serve()`, `ensure_safe_bind()` |
+| `main.py` | Compatibility shim for the legacy `python main.py` invocation | `main()` |
 
 ## System Context
 
@@ -220,9 +224,10 @@ base and the conversational memory share one backend.
 | Boundary | Untrusted input crossing it | Control |
 |----------|----------------------------|---------|
 | HTTP client to dashboard | Uploads, chat messages, headers | Bearer-token authentication, rate limiting, upload size cap, strict CSP, no stack traces in responses |
-| Analyst to CLI | File paths, pasted command output | Path validation, command whitelist, explicit confirmation for sensitive paths and commands |
+| Analyst to CLI | File paths, pasted command output | Path validation, command whitelist, explicit approval for sensitive paths and commands, approval tokens bound to the exact action |
 | Filesystem to scanners | Log files, source files, PCAP exports | Treated as plain text, never executed, size-limited on upload |
-| LLM to tool layer | Tool name and JSON arguments | The tool name must exist in the dispatch table; unknown tools are rejected; arguments are passed as data |
+| LLM to tool layer | Tool name and JSON arguments | The tool name must exist in the dispatch table; unknown tools are rejected; arguments are passed as data; privileged parameters are stripped from model-issued calls |
+| Indexed content to the prompt | Text from indexed project files | The context is fenced, marked untrusted, sent as a user message and stripped of angle brackets, so it cannot be read as an instruction |
 | Tool layer to subprocess | Whitelisted commands only | No shell metacharacters, no pipes, no redirection, no privilege escalation |
 | Process to network | LLM calls and optional CVE lookups | Explicit Ollama host configuration, live lookups opt-in per request |
 
@@ -252,7 +257,7 @@ the agent never fails merely because an optional package is missing. This
 matters for air-gapped environments where installing new packages is slow or
 prohibited.
 
-**Dependency-free PDF writer.** `agent/reporter.py` writes a minimal but valid
+**Dependency-free PDF writer.** `src/aegisstack/agent/reporter.py` writes a minimal but valid
 PDF itself instead of pulling in ReportLab. Report generation therefore works
 on a machine with only `requests` and `rich` installed.
 
@@ -261,10 +266,23 @@ serves them from `/static`. No CDN, no external font, no analytics beacon.
 A strict `Content-Security-Policy` is possible precisely because nothing is
 inlined.
 
-**Confirmation gates for destructive commands.** `SystemTools.requires_confirmation()`
+**Approval gates for destructive commands.** `SystemTools.requires_confirmation()`
 classifies a command as sensitive based on the command name, the presence of
-shell metacharacters and the paths it touches. The CLI prompts the operator
-and passes `confirmed=True` only after explicit approval.
+shell metacharacters and the paths it touches. The CLI prompts the operator,
+then mints a signed token with `ApprovalAuthority` that is bound to the exact
+action and target. The token is verified before the action runs, so an
+approval for one command cannot be replayed for another.
+
+**The model cannot approve itself.** Tool calls that originate from the model
+go through `AgentBrain.run_model_tool()`, which removes privileged parameters
+(`confirmed`, `confirmation`, `approval`, `approve`, `force`, `bypass`)
+before dispatch. Only the trusted path, `AgentBrain.run_tool()`, can carry an
+approval token.
+
+**Findings are first-class.** Scanners expose structured findings through
+`scan_findings()` alongside their human-readable output. The CLI turns them
+into JSON or SARIF 2.1.0 with `src/aegisstack/agent/findings.py`, which keeps
+the machine-readable output independent of the presentation layer.
 
 **Structured logging.** Logs are emitted as one JSON object per line by
 default (`AEGIS_LOG_FORMAT=json`) so that a container runtime or a log
@@ -274,8 +292,8 @@ collector can ingest them without a grok pattern.
 
 ### Add a tool
 
-1. Implement the analysis logic in the appropriate package (`security/`,
-   `dev/` or `agent/`).
+1. Implement the analysis logic in the appropriate package (`src/aegisstack/security/`,
+   `src/aegisstack/dev/` or `src/aegisstack/agent/`).
 2. Instantiate it in `ToolController.__init__` and add it to `self.tools`.
 3. Register the dispatch entry in `self._dispatch`:
 
@@ -283,8 +301,8 @@ collector can ingest them without a grok pattern.
    self._dispatch["your_tool"] = ("your_tool", "analyze")
    ```
 
-4. Add the tool to the CLI help table in `ui/cli.py` and to the
-   `REPORT_TOOLS` set in `agent/brain.py` if it returns a report.
+4. Add the tool to the CLI help table in `src/aegisstack/ui/cli.py` and to the
+   `REPORT_TOOLS` set in `src/aegisstack/agent/brain.py` if it returns a report.
 5. Add tests in `tests/`.
 
 No change to the LLM prompt is required: the tool list is generated from the
@@ -298,14 +316,14 @@ pick the new format up automatically.
 
 ### Add a web route
 
-Add the handler to `create_app()` in `web/app.py`. Attach
+Add the handler to `create_app()` in `src/aegisstack/web/app.py`. Attach
 `Depends(require_auth)` and `Depends(enforce_rate_limit)` to every route that
 touches agent state, and return JSON rather than HTML for anything other than
 the dashboard page.
 
 ### Add an alert channel
 
-Implement the channel interface in `agent/alerts.py` and register it in
+Implement the channel interface in `src/aegisstack/agent/alerts.py` and register it in
 `AlertManager`.
 
 ## Known Limitations

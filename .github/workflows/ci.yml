@@ -89,9 +89,10 @@ jobs:
           pip install -e ".[dev,web]"
 
       - name: Verify the console script is installed
+        shell: bash
         run: |
           aegis --version
-          aegis --help > /dev/null
+          aegis --help > /dev/null 2>&1 || aegis --help > NUL 2>&1
 
       - name: Run tests with coverage
         run: pytest tests/ -v --cov=src/aegisstack --cov-report=xml --cov-report=term-missing --cov-fail-under=${{ env.COVERAGE_MIN }}
@@ -315,9 +316,9 @@ jobs:
           set -euo pipefail
           ls -1 dist/*.rpm
           rpm -qip dist/aegisstack-*.noarch.rpm | grep -E "Name|Version"
-          rpm -qpl dist/aegisstack-*.noarch.rpm | grep -q "/usr/bin/aegis"
-          rpm -qpl dist/aegisstack-*.noarch.rpm | grep -q "aegisstack.service"
-          rpm -qpl dist/aegisstack-*.noarch.rpm | grep -q "bash-completion"
+          rpm -qpl dist/aegisstack-*.noarch.rpm | grep "/usr/bin/aegis" > /dev/null
+          rpm -qpl dist/aegisstack-*.noarch.rpm | grep "aegisstack.service" > /dev/null
+          rpm -qpl dist/aegisstack-*.noarch.rpm | grep "bash-completion" > /dev/null
 
       - name: Upload the packages
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7

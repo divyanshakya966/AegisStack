@@ -30,6 +30,8 @@ jobs:
 
       - name: Scan the history for committed secrets
         uses: gitleaks/gitleaks-action@e0c47f4f8be36e29cdc102c57e68cb5cbf0e8d1e # v3
+        with:
+          config: .gitleaks.toml
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GITLEAKS_ENABLE_UPLOAD_ARTIFACT: "false"
@@ -69,8 +71,8 @@ jobs:
 
       - name: Install the audit tooling
         run: |
-          python -m pip install --upgrade pip==24.3.1 --require-hashes
-          pip install pip-audit==2.9.0 pip-tools==7.5.0 --require-hashes
+          python -m pip install --upgrade pip==24.3.1
+          pip install pip-audit==2.9.0 pip-tools==7.5.0
 
       - name: Build the hash-pinned lock file
         run: |
@@ -168,7 +170,7 @@ jobs:
           python-version: "3.12"
 
       - name: Install Semgrep
-        run: python -m pip install --upgrade "semgrep==1.132.0" --require-hashes
+        run: python -m pip install --upgrade "semgrep==1.132.0"
 
       - name: Run Semgrep
         run: >
@@ -207,8 +209,8 @@ jobs:
 
       - name: Install fuzzing dependencies
         run: |
-          python -m pip install --upgrade pip==24.3.1 --require-hashes
-          pip install atheris==2.4.2 --require-hashes
+          python -m pip install --upgrade pip==24.3.1
+          pip install atheris==2.4.2
 
       - name: Run fuzzing tests
         run: |

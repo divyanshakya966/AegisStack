@@ -9,6 +9,19 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 ## [Unreleased]
 
 ### Added
+- Planned features for next release
+
+### Changed
+- Improvements and refactoring
+
+### Fixed
+- Bug fixes
+
+---
+
+## [2.0.0] — 2026-12-02
+
+### Added
 - The project is packaged and installs the `aegis` command, the same shape as
   the security tools shipped with Kali Linux
 - Debian package under `packaging/debian/` with a build script, a separate
@@ -34,6 +47,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
   reproducibility and audited with `pip-audit` in CI
 - A `Makefile` covering installation, development, testing, packaging and
   the common analysis commands
+- Security fixes for CVE-001 (command injection), CVE-003 (TOCTOU), CVE-004 (regex DoS)
 
 ### Fixed
 - **Approval bypass.** Sensitive commands and paths were gated on a boolean
@@ -55,6 +69,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
   trail now stores the redacted parameters and a dedicated `approved` column.
 - **Report listings were unbounded.** `GET /api/reports` is paginated and
   omits the report bodies unless they are explicitly requested.
+- **CVE-001: Command injection** via `command.split()` in `system_tools.py`
+- **CVE-003: TOCTOU race** in `memory.py` makedirs + chmod
+- **CVE-004: Regex DoS** in `dependency_scanner.py` requirements parser
+- **BUG-011 to BUG-025:** 15 bugs fixed (audit params, conversation history, regex issues, etc.)
+- **QL-001 to QL-010:** 10 code quality improvements (imports, type hints, error handling)
 
 ### Changed
 - The source tree moved to `src/aegisstack/`, so the package no longer
@@ -76,6 +95,13 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
   files with mode `0600`.
 - Linting moved from flake8 to Ruff, and the CI matrix now covers Python
   3.10 to 3.15.
+
+### Security
+- Unhandled dashboard errors return a generic message and a request identifier
+  instead of a traceback
+- API responses are marked `Cache-Control: no-store`
+- Command execution remains restricted to the whitelist, and destructive or
+  sensitive paths still require explicit confirmation
 
 ---
 
